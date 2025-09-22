@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نظام إدارة شؤون التمريض</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      :root {
+        --main-color: #1a76d2;
+        --secondary-color: #4caf50;
+        --light-color: #e8f5e9;
+        --dark-color: #0d47a1;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f8f9fa;
+        color: #333;
+      }
+
+      .header {
+        background: linear-gradient(
+          135deg,
+          var(--main-color),
+          var(--dark-color)
+        );
+        color: white;
+        padding: 20px 0;
+        border-bottom: 5px solid var(--secondary-color);
+      }
+
+      .org-chart {
+        margin: 30px 0;
+        padding: 20px;
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .department-card {
+        border: none;
+        border-radius: 8px;
+        transition: transform 0.3s, box-shadow 0.3s;
+        margin-bottom: 15px;
+        background-color: var(--light-color);
+      }
+
+      .department-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .card-header {
+        background-color: var(--main-color);
+        color: white;
+        font-weight: bold;
+      }
+
+      .connection-line {
+        position: relative;
+        height: 30px;
+        margin: 10px 0;
+      }
+
+      .connection-line::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 80%;
+        height: 2px;
+        background-color: var(--main-color);
+        transform: translate(-50%, -50%);
+      }
+
+      .main-department {
+        background-color: var(--dark-color);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+        margin: 20px 0;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .hospital-logo {
+        width: 120px;
+        height: 120px;
+        background-color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 15px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .hospital-logo i {
+        font-size: 50px;
+        color: var(--main-color);
+      }
+
+      .upload-section {
+        background-color: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+      }
+
+      .btn-primary {
+        background-color: var(--main-color);
+        border: none;
+      }
+
+      .btn-primary:hover {
+        background-color: var(--dark-color);
+      }
+
+      .btn-success {
+        background-color: var(--secondary-color);
+        border: none;
+      }
+
+      .file-list {
+        margin-top: 20px;
+      }
+
+      .file-item {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .file-item:last-child {
+        border-bottom: none;
+      }
+
+      .hierarchy-connector {
+        position: relative;
+        margin: 10px 0;
+      }
+
+      .hierarchy-connector::before {
+        content: "";
+        position: absolute;
+        top: -10px;
+        left: 50%;
+        width: 2px;
+        height: 20px;
+        background-color: var(--main-color);
+        transform: translateX(-50%);
+      }
+
+      @media (max-width: 768px) {
+        .org-chart {
+          padding: 10px;
+        }
+
+        .department-card {
+          margin-bottom: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- رأس الصفحة -->
+    <header class="header text-center">
+      <div class="container">
+        <div class="hospital-logo">
+          <i class="fas fa-hospital"></i>
+        </div>
+        <h1>نظام إدارة شؤون التمريض</h1>
+        <p>الهيكل التنظيمي والإدارة المتكاملة مع أقسام المستشفى</p>
+      </div>
+    </header>
+
+    <!-- قسم رفع الملفات -->
+    <section class="container upload-section mt-4">
+      <h3><i class="fas fa-file-upload me-2"></i>رفع الكتب والملفات</h3>
+      <div class="mb-3">
+        <label for="fileUpload" class="form-label"
+          >اختر ملفات للرفع (PDF, صور, مستندات)</label
+        >
+        <input class="form-control" type="file" id="fileUpload" multiple />
+      </div>
+      <button class="btn btn-success" id="uploadBtn">
+        <i class="fas fa-cloud-upload-alt me-2"></i>رفع الملفات
+      </button>
+
+      <div class="file-list mt-4">
+        <h4>الملفات المرفوعة حديثاً</h4>
+        <div id="uploadedFiles">
+          <p class="text-muted">لم يتم رفع أي ملفات بعد</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- الهيكل التنظيمي -->
+    <section class="container org-chart">
+      <h2 class="text-center mb-4">الهيكل التنظيمي لقسم شؤون التمريض</h2>
+
+      <!-- قسم شؤون التمريض الرئيسي -->
+      <div class="main-department">
+        <h3><i class="fas fa-stethoscope me-2"></i>قسم شؤون التمريض</h3>
+        <p>مدير القسم: د. أحمد محمد</p>
+      </div>
+
+      <!-- التفرعات الإدارية -->
+      <div class="row">
+        <!-- الإدارة الأولى -->
+        <div class="col-md-4">
+          <div class="card department-card">
+            <div class="card-header">
+              <i class="fas fa-user-injured me-2"></i>إدارة تمريض الطوارئ
+            </div>
+            <div class="card-body">
+              <p class="card-text">المسؤول: مريم السيد</p>
+              <p class="card-text">عدد الممرضين: 25</p>
+              <p class="card-text">الورديات: 3 ورديات</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- الإدارة الثانية -->
+        <div class="col-md-4">
+          <div class="card department-card">
+            <div class="card-header">
+              <i class="fas fa-procedures me-2"></i>إدارة تمريض العناية المركزة
+            </div>
+            <div class="card-body">
+              <p class="card-text">المسؤول: خالد محمود</p>
+              <p class="card-text">عدد الممرضين: 18</p>
+              <p class="card-text">الورديات: 2 ورديات</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- الإدارة الثالثة -->
+        <div class="col-md-4">
+          <div class="card department-card">
+            <div class="card-header">
+              <i class="fas fa-baby me-2"></i>إدارة تمريض الأطفال
+            </div>
+            <div class="card-body">
+              <p class="card-text">المسؤول: سارة عبد الله</p>
+              <p class="card-text">عدد الممرضين: 15</p>
+              <p class="card-text">الورديات: 2 ورديات</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- المزيد من التفرعات -->
+      <div class="row mt-4">
+        <div class="col-md-4">
+          <div class="card department-card">
+            <div class="card-header">
+              <i class="fas fa-heartbeat me-2"></i>إدارة تمريض القلب
+            </div>
+            <div class="card-body">
+              <p class="card-text">المسؤول: محمد علي</p>
+              <p class="card-text">عدد الممرضين: 12</p>
+              <p class="card-text">الورديات: 2 ورديات</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card department-card">
+            <div class="card-header">
+              <i class="fas fa-brain me-2"></i>إدارة تمريض الأعصاب
+            </div>
+            <div class="card-body">
+              <p class="card-text">المسؤول: علياء حسن</p>
+              <p class="card-text">عدد الممرضين: 10</p>
+              <p class="card-text">الورديات: 2 ورديات</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card department-card">
+            <div class="card-header">
+              <i class="fas fa-x-ray me-2"></i>إدارة تمريض العمليات
+            </div>
+            <div class="card-body">
+              <p class="card-text">المسؤول: محمود رضا</p>
+              <p class="card-text">عدد الممرضين: 20</p>
+              <p class="card-text">الورديات: 3 ورديات</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- اقسام المستشفى المرتبطة -->
+      <h3 class="text-center mt-5 mb-4">الأقسام المرتبطة بقسم شؤون التمريض</h3>
+      <div class="row">
+        <div class="col-md-3 mb-3">
+          <div class="card department-card">
+            <div class="card-header bg-secondary">
+              <i class="fas fa-pills me-2"></i>قسم الصيدلية
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3 mb-3">
+          <div class="card department-card">
+            <div class="card-header bg-secondary">
+              <i class="fas fa-microscope me-2"></i>قسم المختبر
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3 mb-3">
+          <div class="card department-card">
+            <div class="card-header bg-secondary">
+              <i class="fas fa-x-ray me-2"></i>قسم الأشعة
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3 mb-3">
+          <div class="card department-card">
+            <div class="card-header bg-secondary">
+              <i class="fas fa-ambulance me-2"></i>قسم الطوارئ
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- معلومات الاتصال -->
+    <footer class="bg-dark text-white text-center py-4 mt-5">
+      <div class="container">
+        <p>قسم شؤون التمريض - مستشفى التخصصي</p>
+        <p>هاتف: 0123456789 | بريد إلكتروني: nursing@hospital.com</p>
+        <p>جميع الحقوق محفوظة &copy; 2023</p>
+      </div>
+    </footer>
+
+    <!-- اتصال Supabase -->
+    <!-- ربط Supabase -->
+    <script type="module" src="supabase-integration.js"></script>
+    <script>
+      // تهيئة Supabase
+      const firebaseConfig = {
+        apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+        authDomain: "salam-17ac4.firebaseapp.com",
+        projectId: "salam-17ac4",
+        storageBucket: "salam-17ac4.firebasestorage.app",
+        messagingSenderId: "265100802087",
+        appId: "1:265100802087:web:8249484dee40b241bdb602",
+      };
+      // عناصر DOM
+      const fileUpload = document.getElementById("fileUpload");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const uploadedFiles = document.getElementById("uploadedFiles");
+
+      // معالجة رفع الملفات
+      uploadBtn.addEventListener("click", async () => {
+        const files = fileUpload.files;
+        if (files.length === 0) {
+          alert("يرجى اختيار ملفات للرفع");
+          return;
+        }
+
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const fileName = `${Date.now()}_${file.name}`;
+
+          // رفع الملف إلى Supabase Storage
+          const { data, error } = await supabase.storage
+            .from("nursing-documents")
+            .upload(fileName, file);
+
+          if (error) {
+            console.error("Error uploading file:", error);
+            alert(`حدث خطأ أثناء رفع الملف: ${file.name}`);
+          } else {
+            console.log("File uploaded successfully:", data);
+
+            // إضافة الملف إلى القائمة
+            const fileItem = document.createElement("div");
+            fileItem.className = "file-item";
+            fileItem.innerHTML = `
+                        <div>
+                            <i class="fas fa-file me-2"></i>${file.name}
+                        </div>
+                        <div>
+                            <span class="badge bg-success">تم الرفع</span>
+                        </div>
+                    `;
+
+            // إذا كان أول ملف، نزيل الرسالة الافتراضية
+            if (i === 0 && uploadedFiles.querySelector("p.text-muted")) {
+              uploadedFiles.innerHTML = "";
+            }
+
+            uploadedFiles.appendChild(fileItem);
+          }
+        }
+
+        alert("تم رفع الملفات بنجاح");
+        fileUpload.value = "";
+      });
+
+      // تحميل قائمة الملفات عند فتح الصفحة
+      async function loadUploadedFiles() {
+        const { data, error } = await supabase.storage
+          .from("nursing-documents")
+          .list();
+
+        if (error) {
+          console.error("Error loading files:", error);
+          return;
+        }
+
+        if (data.length > 0) {
+          uploadedFiles.innerHTML = "";
+
+          data.forEach((file) => {
+            const fileItem = document.createElement("div");
+            fileItem.className = "file-item";
+            fileItem.innerHTML = `
+                        <div>
+                            <i class="fas fa-file me-2"></i>${file.name}
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-primary">
+                                <i class="fas fa-download me-1"></i>تحميل
+                            </button>
+                        </div>
+                    `;
+
+            uploadedFiles.appendChild(fileItem);
+          });
+        }
+      }
+
+      // تحميل الملفات عند فتح الصفحة
+      loadUploadedFiles();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

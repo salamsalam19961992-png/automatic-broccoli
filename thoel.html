@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام تحويل المرضى بين الأقسام</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --secondary: #6c757d;
+            --success: #198754;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #0dcaf0;
+            --light: #f8f9fa;
+            --dark: #212529;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            padding: 20px;
+        }
+        
+        .hospital-header {
+            background: linear-gradient(135deg, #0d6efd, #0a58ca);
+            color: white;
+            padding: 20px 0;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .department-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-bottom: 20px;
+            height: 100%;
+        }
+        
+        .department-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-lab {
+            border-top: 4px solid #dc3545;
+        }
+        
+        .card-nicu {
+            border-top: 4px solid #20c997;
+        }
+        
+        .card-nicu-sterile {
+            border-top: 4px solid #0dcaf0;
+        }
+        
+        .card-wards {
+            border-top: 4px solid #6f42c1;
+        }
+        
+        .card-delivery {
+            border-top: 4px solid #fd7e14;
+        }
+        
+        .card-surgery {
+            border-top: 4px solid #d63384;
+        }
+        
+        .department-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+        
+        .referral-modal .modal-content {
+            border-radius: 12px;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #0d6efd, #0a58ca);
+            color: white;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+        
+        .btn-transfer {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-transfer:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .section-title {
+            position: relative;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 60px;
+            height: 4px;
+            background: #0d6efd;
+            border-radius: 2px;
+        }
+        
+        .patient-info {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .department-card {
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- الهيدر -->
+    <header class="hospital-header">
+        <div class="container">
+            <div class="d-flex justify-content-center align-items-center">
+                <div class="text-center">
+                    <i class="fas fa-hospital fa-3x mb-3"></i>
+                    <h1 class="h2 mb-0">مستشفى النسائية والأطفال التعليمي</h1>
+                    <p class="mb-0">نظام تحويل المرضى بين الأقسام</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="container">
+        <h2 class="section-title text-center">تحويل المريض إلى الأقسام الأخرى</h2>
+        
+        <div class="patient-info">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>اسم المريض:</strong> <span id="patient-name">سارة أحمد محمد</span></p>
+                    <p><strong>العمر:</strong> <span id="patient-age">28 سنة</span></p>
+                    <p><strong>الجنس:</strong> <span id="patient-gender">أنثى</span></p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>رقم الملف:</strong> <span id="patient-id">P-2023-0876</span></p>
+                    <p><strong>القسم الحالي:</strong> <span id="current-department">الطوارئ</span></p>
+                    <p><strong>التشخيص الأولي:</strong> <span id="patient-diagnosis">آلام في البطن وحمى</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- قسم المختبر -->
+            <div class="col-md-4">
+                <div class="card department-card card-lab">
+                    <div class="card-body text-center">
+                        <i class="fas fa-flask department-icon text-danger"></i>
+                        <h5 class="card-title">قسم المختبر</h5>
+                        <p class="card-text">تحويل المريض لإجراء فحوصات مخبرية</p>
+                        <button class="btn btn-outline-danger btn-transfer" data-bs-toggle="modal" data-bs-target="#labModal">
+                            تحويل إلى المختبر
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الخدج البيتي -->
+            <div class="col-md-4">
+                <div class="card department-card card-nicu">
+                    <div class="card-body text-center">
+                        <i class="fas fa-baby department-icon text-success"></i>
+                        <h5 class="card-title">قسم الخدج البيتي</h5>
+                        <p class="card-text">تحويل المريض للعناية بالأطفال الخدج</p>
+                        <button class="btn btn-outline-success btn-transfer" data-bs-toggle="modal" data-bs-target="#nicuModal">
+                            تحويل إلى الخدج البيتي
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الخدج المعقم -->
+            <div class="col-md-4">
+                <div class="card department-card card-nicu-sterile">
+                    <div class="card-body text-center">
+                        <i class="fas fa-shield-alt department-icon text-info"></i>
+                        <h5 class="card-title">قسم الخدج المعقم</h5>
+                        <p class="card-text">تحويل المريض للعناية المعقمة بالخدج</p>
+                        <button class="btn btn-outline-info btn-transfer" data-bs-toggle="modal" data-bs-target="#nicuSterileModal">
+                            تحويل إلى الخدج المعقم
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الردهات -->
+            <div class="col-md-4 mt-4">
+                <div class="card department-card card-wards">
+                    <div class="card-body text-center">
+                        <i class="fas fa-procedures department-icon text-primary"></i>
+                        <h5 class="card-title">قسم الردهات</h5>
+                        <p class="card-text">تحويل المريض للمبيت في الردهات</p>
+                        <button class="btn btn-outline-primary btn-transfer" data-bs-toggle="modal" data-bs-target="#wardsModal">
+                            تحويل إلى الردهات
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- صالات الولادة -->
+            <div class="col-md-4 mt-4">
+                <div class="card department-card card-delivery">
+                    <div class="card-body text-center">
+                        <i class="fas fa-baby-carriage department-icon text-warning"></i>
+                        <h5 class="card-title">صالات الولادة</h5>
+                        <p class="card-text">تحويل المريض إلى صالة الولادة</p>
+                        <button class="btn btn-outline-warning btn-transfer" data-bs-toggle="modal" data-bs-target="#deliveryModal">
+                            تحويل إلى صالة الولادة
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم العمليات -->
+            <div class="col-md-4 mt-4">
+                <div class="card department-card card-surgery">
+                    <div class="card-body text-center">
+                        <i class="fas fa-syringe department-icon text-purple"></i>
+                        <h5 class="card-title">قسم العمليات</h5>
+                        <p class="card-text">تحويل المريض لإجراء عملية جراحية</p>
+                        <button class="btn btn-transfer" style="background-color: #d63384; color: white;" data-bs-toggle="modal" data-bs-target="#surgeryModal">
+                            تحويل إلى العمليات
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج تحويل إلى المختبر -->
+    <div class="modal fade referral-modal" id="labModal" tabindex="-1" aria-labelledby="labModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="labModalLabel">تحويل إلى قسم المختبر</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="labForm">
+                        <div class="mb-3">
+                            <label for="labTests" class="form-label">الفحوصات المطلوبة</label>
+                            <select class="form-select" id="labTests" multiple>
+                                <option value="cbc">صورة دم كاملة (CBC)</option>
+                                <option value="chemistry">كيمياء الدم</option>
+                                <option value="urine">تحليل البول</option>
+                                <option value="culture">مزرعة بكتيرية</option>
+                                <option value="coagulation">فحص تخثر الدم</option>
+                            </select>
+                            <div class="form-text">اضغط على Ctrl لاختيار أكثر من فحص</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="labPriority" class="form-label">أولوية التحويل</label>
+                            <select class="form-select" id="labPriority">
+                                <option value="normal">عادية</option>
+                                <option value="urgent">عاجلة</option>
+                                <option value="critical">حرجة</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="labNotes" class="form-label">ملاحظات إضافية</label>
+                            <textarea class="form-control" id="labNotes" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-danger" onclick="transferToLab()">تأكيد التحويل</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج تحويل إلى الخدج البيتي -->
+    <div class="modal fade referral-modal" id="nicuModal" tabindex="-1" aria-labelledby="nicuModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="nicuModalLabel">تحويل إلى قسم الخدج البيتي</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="nicuForm">
+                        <div class="mb-3">
+                            <label for="nicuReason" class="form-label">سبب التحويل</label>
+                            <textarea class="form-control" id="nicuReason" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="nicuWeight" class="form-label">وزن الطفل (غرام)</label>
+                            <input type="number" class="form-control" id="nicuWeight" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="nicuGestationalAge" class="form-label">العمر الحملي (أسبوع)</label>
+                            <input type="number" class="form-control" id="nicuGestationalAge" min="24" max="40" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-success" onclick="transferToNICU()">تأكيد التحويل</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج تحويل إلى الخدج المعقم -->
+    <div class="modal fade referral-modal" id="nicuSterileModal" tabindex="-1" aria-labelledby="nicuSterileModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="nicuSterileModalLabel">تحويل إلى قسم الخدج المعقم</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="nicuSterileForm">
+                        <div class="mb-3">
+                            <label for="sterileReason" class="form-label">سبب التحويل</label>
+                            <textarea class="form-control" id="sterileReason" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="sterileIsolation" class="form-label">نوع العزل المطلوب</label>
+                            <select class="form-select" id="sterileIsolation" required>
+                                <option value="full">عزل كامل</option>
+                                <option value="respiratory">عزل تنفسي</option>
+                                <option value="contact">عزل تلامسي</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="sterileEquipment" class="form-label">الأجهزة المطلوبة</label>
+                            <select class="form-select" id="sterileEquipment" multiple>
+                                <option value="ventilator">جهاز تنفس صناعي</option>
+                                <option value="incubator">حاضنة</option>
+                                <option value="monitor">جهاز مراقبة</option>
+                                <option value="phototherapy">علاج ضوئي</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-info" onclick="transferToNICUSterile()">تأكيد التحويل</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج تحويل إلى الردهات -->
+    <div class="modal fade referral-modal" id="wardsModal" tabindex="-1" aria-labelledby="wardsModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="wardsModalLabel">تحويل إلى قسم الردهات</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="wardsForm">
+                        <div class="mb-3">
+                            <label for="wardType" class="form-label">نوع الردهة</label>
+                            <select class="form-select" id="wardType" required>
+                                <option value="general">ردهة عامة</option>
+                                <option value="private">ردهة خاصة</option>
+                                <option value="isolation">ردهة عزل</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="wardDuration" class="form-label">المدة المتوقعة (أيام)</label>
+                            <input type="number" class="form-control" id="wardDuration" min="1" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="wardNeeds" class="form-label">الاحتياجات الخاصة</label>
+                            <textarea class="form-control" id="wardNeeds" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-primary" onclick="transferToWards()">تأكيد التحويل</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج تحويل إلى صالة الولادة -->
+    <div class="modal fade referral-modal" id="deliveryModal" tabindex="-1" aria-labelledby="deliveryModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deliveryModalLabel">تحويل إلى صالة الولادة</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="deliveryForm">
+                        <div class="mb-3">
+                            <label for="deliveryStage" class="form-label">مرحلة الولادة</label>
+                            <select class="form-select" id="deliveryStage" required>
+                                <option value="first">المرحلة الأولى</option>
+                                <option value="second">المرحلة الثانية</option>
+                                <option value="third">المرحلة الثالثة</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="deliveryType" class="form-label">نوع الولادة المتوقع</label>
+                            <select class="form-select" id="deliveryType" required>
+                                <option value="normal">ولادة طبيعية</option>
+                                <option value="cesarean">ولادة قيصرية</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="deliveryNotes" class="form-label">ملاحظات خاصة</label>
+                            <textarea class="form-control" id="deliveryNotes" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-warning" onclick="transferToDelivery()">تأكيد التحويل</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج تحويل إلى العمليات -->
+    <div class="modal fade referral-modal" id="surgeryModal" tabindex="-1" aria-labelledby="surgeryModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="surgeryModalLabel">تحويل إلى قسم العمليات</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="surgeryForm">
+                        <div class="mb-3">
+                            <label for="surgeryType" class="form-label">نوع العملية</label>
+                            <select class="form-select" id="surgeryType" required>
+                                <option value="emergency">عملية طارئة</option>
+                                <option value="scheduled">عملية مجدولة</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="surgeryName" class="form-label">اسم العملية</label>
+                            <input type="text" class="form-control" id="surgeryName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="surgeryTeam" class="form-label">الفريق الجراحي</label>
+                            <select class="form-select" id="surgeryTeam" multiple>
+                                <option value="surgeon1">د. أحمد الجراح</option>
+                                <option value="surgeon2">د. محمد الجراح</option>
+                                <option value="anesthesiologist">د. علي التخدير</option>
+                                <option value="nurse1">ممرض جراحة 1</option>
+                                <option value="nurse2">ممرض جراحة 2</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-purple" style="background-color: #d63384; color: white;" onclick="transferToSurgery()">تأكيد التحويل</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap & Firebase -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- ربط Supabase -->
+    <script type="module" src="supabase-integration.js"></script>
+    <script>
+        // تهيئة Firebase
+        const firebaseConfig = {
+  apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+  authDomain: "salam-17ac4.firebaseapp.com",
+  projectId: "salam-17ac4",
+  storageBucket: "salam-17ac4.firebasestorage.app",
+  messagingSenderId: "265100802087",
+  appId: "1:265100802087:web:8249484dee40b241bdb602"
+};
+        // تهيئة Firebase
+         const firebasenfig = {
+  apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+  authDomain: "salam-17ac4.firebaseapp.com",
+  projectId: "salam-17ac4",
+  storageBucket: "salam-17ac4.firebasestorage.app",
+  messagingSenderId: "265100802087",
+  appId: "1:265100802087:web:8249484dee40b241bdb602"
+};
+        // دالة لتنظيف البيانات قبل إرسالها إلى Firestore
+        function sanitizeForFirestore(obj, { convertUndefinedToNull = false } = {}) {
+            const out = {};
+            for (const [k, v] of Object.entries(obj)) {
+                if (v === undefined) {
+                    if (convertUndefinedToNull) out[k] = null;
+                    continue;
+                }
+                out[k] = v;
+            }
+            return out;
+        }
+        
+        // دالة عامة للتحويل إلى أي قسم
+        function transferPatient(department, data) {
+            const patientId = document.getElementById('patient-id').textContent;
+            const patientName = document.getElementById('patient-name').textContent;
+            const currentDepartment = document.getElementById('current-department').textContent;
+            
+            const transferData = sanitizeForFirestore({
+                patientId: patientId,
+                patientName: patientName,
+                fromDepartment: currentDepartment,
+                toDepartment: department,
+                transferData: data,
+                status: 'pending',
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            }, { convertUndefinedToNull: true });
+            
+            // إضافة طلب التحويل إلى Firestore
+            db.collection('transfers').add(transferData)
+            .then(() => {
+                alert(`تم تحويل المريض إلى ${department} بنجاح!`);
+                // إغلاق المودال
+                const modalElement = document.getElementById(`${department}Modal`);
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                modal.hide();
+            })
+            .catch((error) => {
+                console.error("Error adding transfer: ", error);
+                alert('حدث خطأ أثناء التحويل. يرجى المحاولة مرة أخرى.');
+            });
+        }
+        
+        // تحويل إلى المختبر
+        function transferToLab() {
+            const tests = Array.from(document.getElementById('labTests').selectedOptions).map(option => option.value);
+            const priority = document.getElementById('labPriority').value;
+            const notes = document.getElementById('labNotes').value;
+            
+            const data = {
+                tests: tests,
+                priority: priority,
+                notes: notes
+            };
+            
+            transferPatient('lab', data);
+        }
+        
+        // تحويل إلى الخدج البيتي
+        function transferToNICU() {
+            const reason = document.getElementById('nicuReason').value;
+            const weight = document.getElementById('nicuWeight').value;
+            const gestationalAge = document.getElementById('nicuGestationalAge').value;
+            
+            const data = {
+                reason: reason,
+                weight: weight,
+                gestationalAge: gestationalAge
+            };
+            
+            transferPatient('nicu', data);
+        }
+        
+        // تحويل إلى الخدج المعقم
+        function transferToNICUSterile() {
+            const reason = document.getElementById('sterileReason').value;
+            const isolation = document.getElementById('sterileIsolation').value;
+            const equipment = Array.from(document.getElementById('sterileEquipment').selectedOptions).map(option => option.value);
+            
+            const data = {
+                reason: reason,
+                isolation: isolation,
+                equipment: equipment
+            };
+            
+            transferPatient('nicu_sterile', data);
+        }
+        
+        // تحويل إلى الردهات
+        function transferToWards() {
+            const type = document.getElementById('wardType').value;
+            const duration = document.getElementById('wardDuration').value;
+            const needs = document.getElementById('wardNeeds').value;
+            
+            const data = {
+                type: type,
+                duration: duration,
+                needs: needs
+            };
+            
+            transferPatient('wards', data);
+        }
+        
+        // تحويل إلى صالة الولادة
+        function transferToDelivery() {
+            const stage = document.getElementById('deliveryStage').value;
+            const type = document.getElementById('deliveryType').value;
+            const notes = document.getElementById('deliveryNotes').value;
+            
+            const data = {
+                stage: stage,
+                type: type,
+                notes: notes
+            };
+            
+            transferPatient('delivery', data);
+        }
+        
+        // تحويل إلى العمليات
+        function transferToSurgery() {
+            const type = document.getElementById('surgeryType').value;
+            const name = document.getElementById('surgeryName').value;
+            const team = Array.from(document.getElementById('surgeryTeam').selectedOptions).map(option => option.value);
+            
+            const data = {
+                type: type,
+                name: name,
+                team: team
+            };
+            
+            transferPatient('surgery', data);
+        }
+        
+        // إضافة معالجات الأحداث لأزرار التحويل
+        document.addEventListener('DOMContentLoaded', function() {
+            // إعادة تعيين النماذج عند إغلاق المودال
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                modal.addEventListener('hidden.bs.modal', function () {
+                    const form = this.querySelector('form');
+                    if (form) {
+                        form.reset();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

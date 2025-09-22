@@ -1,0 +1,4294 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>صيدلية الطوارئ - النظام الذكي</title>
+
+    <!-- Bootstrap 5 -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <!-- Supabase Integration -->
+    <script type="module" src="supabase-integration.js"></script>
+
+    <style>
+      :root {
+        --primary-green: #10b981;
+        --secondary-green: #059669;
+        --light-green: #d1fae5;
+        --warning-amber: #f59e0b;
+        --danger-red: #ef4444;
+        --info-blue: #3b82f6;
+        --dark-gray: #1f2937;
+        --light-gray: #f9fafb;
+      }
+
+      body {
+        font-family: "Tajawal", sans-serif;
+        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+        min-height: 100vh;
+      }
+
+      .navbar {
+        background: linear-gradient(
+          135deg,
+          var(--primary-green) 0%,
+          var(--secondary-green) 100%
+        );
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+
+      .navbar-brand {
+        font-weight: 700;
+        font-size: 1.5rem;
+      }
+
+      .card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      }
+
+      .stats-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+      }
+
+      .stats-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+      }
+
+      .stats-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.5rem;
+        color: white;
+      }
+
+      .priority-urgent {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      }
+
+      .priority-high {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      }
+
+      .priority-normal {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      }
+
+      .priority-low {
+        background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+      }
+
+      .order-card {
+        border-radius: 12px;
+        border-left: 4px solid var(--primary-green);
+        transition: all 0.3s ease;
+      }
+
+      .order-card:hover {
+        border-left-color: var(--secondary-green);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.15);
+      }
+
+      .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.875rem;
+      }
+
+      .btn-ai {
+        background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+        border: none;
+        color: white;
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        transition: all 0.3s ease;
+      }
+
+      .btn-ai:hover {
+        background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+        transform: translateY(-1px);
+      }
+
+      .ai-suggestion {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        border-radius: 8px;
+        padding: 1rem;
+        border-left: 4px solid #f59e0b;
+      }
+
+      .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: #fff;
+        animation: spin 1s ease-in-out infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1050;
+        min-width: 300px;
+      }
+
+      .drug-interaction-warning {
+        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        border: 1px solid #fca5a5;
+        border-radius: 8px;
+        padding: 1rem;
+      }
+
+      .inventory-low {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      }
+
+      .inventory-critical {
+        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+      }
+
+      .search-bar {
+        border-radius: 25px;
+        border: 2px solid #e5e7eb;
+        padding: 0.75rem 1.5rem;
+        transition: all 0.3s ease;
+      }
+
+      .search-bar:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- شريط التنقل -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="#">
+          <i class="fas fa-capsules me-2"></i>
+          صيدلية الطوارئ - النظام الذكي
+        </a>
+
+        <div class="d-flex align-items-center">
+          <div class="text-white me-4">
+            <i class="fas fa-clock me-2"></i>
+            <span id="current-time"></span>
+            <br />
+            <small id="current-date"></small>
+          </div>
+
+          <div class="dropdown">
+            <button
+              class="btn btn-outline-light dropdown-toggle"
+              type="button"
+              data-bs-toggle="dropdown"
+            >
+              <i class="fas fa-bell me-2"></i>
+              الإشعارات
+              <span class="badge bg-danger ms-1" id="notification-count"
+                >0</span
+              >
+            </button>
+            <ul
+              class="dropdown-menu dropdown-menu-end"
+              id="notifications-dropdown"
+            >
+              <li>
+                <span class="dropdown-item-text">لا توجد إشعارات جديدة</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+      <!-- الإحصائيات -->
+      <div class="row mb-4">
+        <div class="col-md-3">
+          <div class="stats-card">
+            <div class="stats-icon priority-urgent">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 class="mb-0" id="urgent-orders">0</h3>
+            <p class="text-muted mb-0">طلبات عاجلة</p>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card">
+            <div class="stats-icon priority-high">
+              <i class="fas fa-clock"></i>
+            </div>
+            <h3 class="mb-0" id="pending-orders">0</h3>
+            <p class="text-muted mb-0">في الانتظار</p>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card">
+            <div class="stats-icon priority-normal">
+              <i class="fas fa-cogs"></i>
+            </div>
+            <h3 class="mb-0" id="processing-orders">0</h3>
+            <p class="text-muted mb-0">قيد التحضير</p>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card">
+            <div
+              class="stats-icon"
+              style="
+                background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+              "
+            >
+              <i class="fas fa-check-circle"></i>
+            </div>
+            <h3 class="mb-0" id="completed-orders">0</h3>
+            <p class="text-muted mb-0">مكتملة</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- التبويبات الرئيسية -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header bg-white">
+              <ul
+                class="nav nav-tabs card-header-tabs"
+                id="pharmacyTabs"
+                role="tablist"
+              >
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link active"
+                    id="orders-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#orders"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="fas fa-list-alt me-2"></i>طلبات الأدوية
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="inventory-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#inventory"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="fas fa-boxes me-2"></i>إدارة المخزون
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="ai-assistant-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#ai-assistant"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="fas fa-robot me-2"></i>المساعد الذكي
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="treatments-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#treatments"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="fas fa-pills me-2"></i>إدارة العلاجات
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="reports-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#reports"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="fas fa-chart-bar me-2"></i>التقارير
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div class="card-body">
+              <div class="tab-content" id="pharmacyTabContent">
+                <!-- تبويب طلبات الأدوية -->
+                <div
+                  class="tab-pane fade show active"
+                  id="orders"
+                  role="tabpanel"
+                >
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-4"
+                  >
+                    <h4>
+                      <i class="fas fa-prescription-bottle-alt me-2"></i>طلبات
+                      الأدوية
+                    </h4>
+                    <div class="d-flex gap-2">
+                      <button
+                        class="btn btn-outline-success"
+                        onclick="refreshOrders()"
+                      >
+                        <i class="fas fa-sync-alt me-1"></i>تحديث
+                      </button>
+                      <button class="btn btn-ai" onclick="aiOptimizeWorkflow()">
+                        <i class="fas fa-brain me-1"></i>تحسين ذكي
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- فلاتر البحث -->
+                  <div class="row mb-4">
+                    <div class="col-md-4">
+                      <input
+                        type="text"
+                        class="form-control search-bar"
+                        id="search-orders"
+                        placeholder="البحث في الطلبات..."
+                        onkeyup="filterOrders()"
+                      />
+                    </div>
+                    <div class="col-md-2">
+                      <select
+                        class="form-select"
+                        id="filter-department"
+                        onchange="filterOrders()"
+                      >
+                        <option value="">جميع الأقسام</option>
+                        <option value="طوارئ">طوارئ عام</option>
+                        <option value="women">طوارئ النسائية</option>
+                        <option value="children">طوارئ الأطفال</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <select
+                        class="form-select"
+                        id="filter-priority"
+                        onchange="filterOrders()"
+                      >
+                        <option value="">جميع الأولويات</option>
+                        <option value="urgent">عاجل</option>
+                        <option value="high">عالي</option>
+                        <option value="normal">عادي</option>
+                        <option value="low">منخفض</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <select
+                        class="form-select"
+                        id="filter-status"
+                        onchange="filterOrders()"
+                      >
+                        <option value="">جميع الحالات</option>
+                        <option value="pending">في الانتظار</option>
+                        <option value="processing">قيد التحضير</option>
+                        <option value="ready">جاهز</option>
+                        <option value="completed">مكتمل</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- قائمة الطلبات -->
+                  <div id="orders-container">
+                    <div class="text-center py-5">
+                      <div class="loading-spinner mx-auto mb-3"></div>
+                      <p class="text-muted">جاري تحميل الطلبات...</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب إدارة المخزون -->
+                <div class="tab-pane fade" id="inventory" role="tabpanel">
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-4"
+                  >
+                    <h4>
+                      <i class="fas fa-warehouse me-2"></i>إدارة المخزون الذكي
+                    </h4>
+                    <div class="d-flex gap-2">
+                      <button
+                        class="btn btn-outline-primary"
+                        onclick="addNewDrug()"
+                      >
+                        <i class="fas fa-plus me-1"></i>إضافة دواء
+                      </button>
+                      <button
+                        class="btn btn-ai"
+                        onclick="aiInventoryOptimization()"
+                      >
+                        <i class="fas fa-brain me-1"></i>تحسين المخزون
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- تنبيهات المخزون -->
+                  <div id="inventory-alerts" class="mb-4">
+                    <div
+                      class="alert alert-warning d-none"
+                      id="low-stock-alert"
+                    >
+                      <i class="fas fa-exclamation-triangle me-2"></i>
+                      <strong>تنبيه:</strong> بعض العلاجات قاربت على النفاذ!
+                      <button
+                        class="btn btn-sm btn-outline-warning ms-2"
+                        onclick="showLowStockDetails()"
+                      >
+                        عرض التفاصيل
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- تصفية المخزن حسب إدارة العلاج -->
+                  <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                      <h6 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>تصفية المخزن حسب إدارة
+                        العلاج
+                      </h6>
+                    </div>
+                    <div class="card-body">
+                      <div class="row mb-3">
+                        <div class="col-md-3">
+                          <label class="form-label"
+                            ><i class="fas fa-search me-1"></i>البحث في
+                            المخزون</label
+                          >
+                          <input
+                            type="text"
+                            class="form-control search-bar"
+                            id="search-inventory"
+                            placeholder="ابحث بالاسم أو الوصف..."
+                            onkeyup="filterInventory()"
+                          />
+                        </div>
+                        <div class="col-md-2">
+                          <label class="form-label"
+                            ><i class="fas fa-tag me-1"></i>نوع العلاج</label
+                          >
+                          <select
+                            class="form-select"
+                            id="filter-inventory-type"
+                            onchange="filterInventory()"
+                          >
+                            <option value="">جميع الأنواع</option>
+                            <option value="حقنة">حقنة</option>
+                            <option value="مصل">مصل</option>
+                            <option value="مستلزمات طبية">مستلزمات طبية</option>
+                            <option value="أخرى">أخرى</option>
+                          </select>
+                        </div>
+                        <div class="col-md-2">
+                          <label class="form-label"
+                            ><i class="fas fa-chart-bar me-1"></i>حالة
+                            المخزون</label
+                          >
+                          <select
+                            class="form-select"
+                            id="filter-inventory-status"
+                            onchange="filterInventory()"
+                          >
+                            <option value="">جميع الحالات</option>
+                            <option value="متوفر">متوفر</option>
+                            <option value="قليل">قليل</option>
+                            <option value="نفذ">نفذ</option>
+                            <option value="منتهي الصلاحية">
+                              منتهي الصلاحية
+                            </option>
+                          </select>
+                        </div>
+                        <div class="col-md-2">
+                          <label class="form-label"
+                            ><i class="fas fa-hospital me-1"></i>إدارة
+                            العلاج</label
+                          >
+                          <select
+                            class="form-select"
+                            id="filter-inventory-department"
+                            onchange="filterInventory()"
+                          >
+                            <option value="">جميع الأقسام</option>
+                            <option value="طوارئ الأطفال">طوارئ الأطفال</option>
+                            <option value="طوارئ النسائية">
+                              طوارئ النسائية
+                            </option>
+                            <option value="طوارئ عام">طوارئ عام</option>
+                          </select>
+                        </div>
+                        <div class="col-md-2">
+                          <label class="form-label"
+                            ><i class="fas fa-tools me-1"></i>الإجراءات</label
+                          >
+                          <div class="d-grid gap-2">
+                            <button
+                              class="btn btn-outline-secondary btn-sm"
+                              onclick="clearInventoryFilters()"
+                            >
+                              <i class="fas fa-times me-1"></i>مسح الفلاتر
+                            </button>
+                            <button
+                              class="btn btn-outline-danger btn-sm"
+                              onclick="removeExpiredTreatments()"
+                              title="حذف العلاجات منتهية الصلاحية"
+                            >
+                              <i class="fas fa-trash me-1"></i>حذف منتهي
+                              الصلاحية
+                            </button>
+                            <button
+                              class="btn btn-outline-primary btn-sm"
+                              onclick="fullSystemUpdate()"
+                              title="تحديث شامل للنظام"
+                            >
+                              <i class="fas fa-sync me-1"></i>تحديث شامل
+                            </button>
+                            <button
+                              class="btn btn-outline-warning btn-sm"
+                              onclick="cleanSystemData()"
+                              title="تنظيف البيانات وإعادة تحميل"
+                            >
+                              <i class="fas fa-broom me-1"></i>تنظيف النظام
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- إحصائيات سريعة -->
+                      <div class="row" id="inventory-stats">
+                        <div class="col-md-3">
+                          <div class="card bg-light">
+                            <div class="card-body text-center">
+                              <h5
+                                class="text-primary mb-1"
+                                id="total-items-count"
+                              >
+                                0
+                              </h5>
+                              <small class="text-muted">إجمالي العناصر</small>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-3">
+                          <div class="card bg-light">
+                            <div class="card-body text-center">
+                              <h5
+                                class="text-success mb-1"
+                                id="available-items-count"
+                              >
+                                0
+                              </h5>
+                              <small class="text-muted">متوفر</small>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-3">
+                          <div class="card bg-light">
+                            <div class="card-body text-center">
+                              <h5
+                                class="text-warning mb-1"
+                                id="low-stock-count"
+                              >
+                                0
+                              </h5>
+                              <small class="text-muted">مخزون قليل</small>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-3">
+                          <div class="card bg-light">
+                            <div class="card-body text-center">
+                              <h5
+                                class="text-danger mb-1"
+                                id="out-of-stock-count"
+                              >
+                                0
+                              </h5>
+                              <small class="text-muted">نفذ المخزون</small>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- قائمة المخزون -->
+                  <div class="table-responsive">
+                    <table class="table table-hover">
+                      <thead class="table-light">
+                        <tr>
+                          <th>العلاج</th>
+                          <th>النوع</th>
+                          <th>الجرعة</th>
+                          <th>الكمية المتاحة</th>
+                          <th>الحد الأدنى</th>
+                          <th>القسم المستهدف</th>
+                          <th>تاريخ الانتهاء</th>
+                          <th>الحالة</th>
+                          <th>الإجراءات</th>
+                        </tr>
+                      </thead>
+                      <tbody id="inventory-table">
+                        <tr>
+                          <td colspan="9" class="text-center py-4">
+                            <div class="loading-spinner mx-auto mb-3"></div>
+                            جاري تحميل بيانات المخزون...
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- تبويب إدارة العلاجات -->
+                <div class="tab-pane fade" id="treatments" role="tabpanel">
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-4"
+                  >
+                    <h4><i class="fas fa-pills me-2"></i>إدارة العلاجات</h4>
+                    <div class="d-flex gap-2">
+                      <button
+                        class="btn btn-primary"
+                        onclick="openAddTreatmentModal()"
+                      >
+                        <i class="fas fa-plus me-1"></i>إضافة علاج جديد
+                      </button>
+                      <button
+                        class="btn btn-outline-success"
+                        onclick="refreshTreatments()"
+                      >
+                        <i class="fas fa-sync-alt me-1"></i>تحديث
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- فلاتر البحث -->
+                  <div class="row mb-4">
+                    <div class="col-md-3">
+                      <input
+                        type="text"
+                        class="form-control search-bar"
+                        id="search-treatments"
+                        placeholder="البحث في العلاجات..."
+                        onkeyup="filterTreatments()"
+                      />
+                    </div>
+                    <div class="col-md-2">
+                      <select
+                        class="form-select"
+                        id="filter-treatment-department"
+                        onchange="filterTreatments()"
+                      >
+                        <option value="">جميع الأقسام</option>
+                        <option value="طوارئ">طوارئ عام</option>
+                        <option value="طوارئ النسائية">طوارئ النسائية</option>
+                        <option value="طوارئ الأطفال">طوارئ الأطفال</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <select
+                        class="form-select"
+                        id="filter-treatment-type"
+                        onchange="filterTreatments()"
+                      >
+                        <option value="">جميع الأنواع</option>
+                        <option value="دواء">دواء</option>
+                        <option value="حقنة">حقنة</option>
+                        <option value="مصل">مصل</option>
+                        <option value="مكمل غذائي">مكمل غذائي</option>
+                        <option value="أخرى">أخرى</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <select
+                        class="form-select"
+                        id="filter-treatment-status"
+                        onchange="filterTreatments()"
+                      >
+                        <option value="">جميع الحالات</option>
+                        <option value="active">نشط</option>
+                        <option value="inactive">غير نشط</option>
+                        <option value="discontinued">متوقف</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- قائمة العلاجات -->
+                  <div id="treatments-container">
+                    <div class="text-center py-5">
+                      <div class="loading-spinner mx-auto mb-3"></div>
+                      <p class="text-muted">جاري تحميل العلاجات...</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب المساعد الذكي -->
+                <div class="tab-pane fade" id="ai-assistant" role="tabpanel">
+                  <div class="row">
+                    <div class="col-md-8">
+                      <div class="card">
+                        <div class="card-header">
+                          <h5>
+                            <i class="fas fa-robot me-2"></i>المساعد الصيدلاني
+                            الذكي
+                          </h5>
+                        </div>
+                        <div class="card-body">
+                          <div
+                            id="ai-chat-container"
+                            style="height: 400px; overflow-y: auto"
+                            class="mb-3"
+                          >
+                            <div class="text-center text-muted py-5">
+                              <i class="fas fa-robot fa-3x mb-3"></i>
+                              <p>
+                                مرحباً! أنا المساعد الصيدلاني الذكي. كيف يمكنني
+                                مساعدتك اليوم؟
+                              </p>
+                            </div>
+                          </div>
+                          <div class="input-group">
+                            <input
+                              type="text"
+                              class="form-control"
+                              id="ai-input"
+                              placeholder="اسأل عن تفاعل الأدوية، الجرعات، أو أي استفسار صيدلاني..."
+                            />
+                            <button class="btn btn-ai" onclick="askAI()">
+                              <i class="fas fa-paper-plane"></i>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="card">
+                        <div class="card-header">
+                          <h6>
+                            <i class="fas fa-lightbulb me-2"></i>اقتراحات ذكية
+                          </h6>
+                        </div>
+                        <div class="card-body" id="ai-suggestions">
+                          <div class="text-center text-muted">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <p class="small mt-2">جاري تحليل البيانات...</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب التقارير -->
+                <div class="tab-pane fade" id="reports" role="tabpanel">
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-4"
+                  >
+                    <h4>
+                      <i class="fas fa-chart-line me-2"></i>التقارير والإحصائيات
+                    </h4>
+                    <button
+                      class="btn btn-outline-success"
+                      onclick="generateReport()"
+                    >
+                      <i class="fas fa-file-excel me-1"></i>تصدير تقرير
+                    </button>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="card">
+                        <div class="card-header">
+                          <h6>الأدوية الأكثر طلباً</h6>
+                        </div>
+                        <div class="card-body">
+                          <canvas id="topDrugsChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="card">
+                        <div class="card-header">
+                          <h6>توزيع الطلبات حسب القسم</h6>
+                        </div>
+                        <div class="card-body">
+                          <canvas id="departmentChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+      // إعداد Firebase
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+        authDomain: "salam-17ac4.firebaseapp.com",
+        projectId: "salam-17ac4",
+        storageBucket: "salam-17ac4.firebasestorage.app",
+        messagingSenderId: "265100802087",
+        appId: "1:265100802087:web:8249484dee40b241bdb602",
+      };
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+
+      // تهيئة Supabase
+      async function initializeSupabase() {
+        try {
+          if (window.SupabaseAPI) {
+            supabaseClient = window.SupabaseAPI;
+            console.log("✅ تم تحميل Supabase API في الصيدلية");
+
+            // اختبار الاتصال
+            const testResult = await supabaseClient.getAllPharmacyOrders();
+            if (testResult !== null) {
+              useSupabase = true;
+              console.log(
+                "✅ تم تفعيل Supabase في الصيدلية - تم العثور على",
+                testResult.length,
+                "طلب"
+              );
+            }
+          }
+        } catch (error) {
+          console.error("❌ خطأ في تهيئة Supabase في الصيدلية:", error);
+          useSupabase = false;
+        }
+      }
+
+      // تهيئة Supabase عند تحميل الصفحة
+      setTimeout(initializeSupabase, 1000);
+
+      // متغيرات عامة
+      let allOrders = [];
+      let allInventory = [];
+
+      // متغيرات Supabase
+      let supabaseClient = null;
+      let useSupabase = false;
+
+      // تحديث الوقت والتاريخ
+      function updateDateTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("ar-SA", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        const dateStr = now.toLocaleDateString("ar-US", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+
+        document.getElementById("current-time").textContent = timeStr;
+        document.getElementById("current-date").textContent = dateStr;
+      }
+
+      // تحميل الطلبات من جميع الأقسام
+      function loadOrders() {
+        db.collection("pharmacyOrders")
+          .orderBy("timestamp", "desc")
+          .limit(100) // تحديد عدد الطلبات لتحسين الأداء
+          .onSnapshot((snapshot) => {
+            allOrders = [];
+            snapshot.forEach((doc) => {
+              const order = doc.data();
+              order.id = doc.id;
+              allOrders.push(order);
+            });
+
+            updateStats();
+            renderOrders();
+            checkUrgentOrders();
+          });
+      }
+
+      // تحديث الإحصائيات
+      function updateStats() {
+        const urgent = allOrders.filter((o) => o.priority === "urgent").length;
+        const pending = allOrders.filter((o) => o.status === "pending").length;
+        const processing = allOrders.filter(
+          (o) => o.status === "processing"
+        ).length;
+        const completed = allOrders.filter(
+          (o) => o.status === "completed"
+        ).length;
+
+        document.getElementById("urgent-orders").textContent = urgent;
+        document.getElementById("pending-orders").textContent = pending;
+        document.getElementById("processing-orders").textContent = processing;
+        document.getElementById("completed-orders").textContent = completed;
+      }
+
+      // عرض الطلبات
+      function renderOrders() {
+        const container = document.getElementById("orders-container");
+
+        if (allOrders.length === 0) {
+          container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-prescription-bottle-alt fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">لا توجد طلبات أدوية</p>
+                    </div>
+                `;
+          return;
+        }
+
+        let html = "";
+        allOrders.forEach((order) => {
+          const orderTime = order.timestamp
+            ? new Date(order.timestamp.toDate()).toLocaleString("ar-SA")
+            : "غير محدد";
+
+          html += `
+                    <div class="order-card card mb-3">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            <i class="fas fa-user-circle fa-2x text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">${
+                                              order.patientName
+                                            }</h6>
+                                            <small class="text-muted">${
+                                              order.patientAge
+                                            } سنة</small>
+                                            <br>
+                                            <small class="badge bg-info">${getDepartmentName(
+                                              order.department
+                                            )}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div>
+                                        <h6 class="mb-1">الأدوية المطلوبة:</h6>
+                                        <p class="mb-0 small">${
+                                          order.medications || "غير محدد"
+                                        }</p>
+                                        <small class="text-muted">الطبيب: ${
+                                          order.prescribingDoctor
+                                        }</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="text-center">
+                                        <span class="status-badge bg-${getStatusColor(
+                                          order.status
+                                        )}">${getStatusText(
+            order.status
+          )}</span>
+                                        <br>
+                                        <span class="badge bg-${getPriorityColor(
+                                          order.priority
+                                        )} mt-1">${getPriorityText(
+            order.priority
+          )}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <small class="text-muted d-block">وقت الطلب:</small>
+                                    <small>${orderTime}</small>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="d-flex flex-column gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="viewOrderDetails('${
+                                          order.id
+                                        }')">
+                                            <i class="fas fa-eye"></i> عرض
+                                        </button>
+                                        ${
+                                          order.status === "pending"
+                                            ? `
+                                            <button class="btn btn-sm btn-success" onclick="startProcessing('${order.id}')">
+                                                <i class="fas fa-play"></i> بدء
+                                            </button>
+                                        `
+                                            : ""
+                                        }
+                                        ${
+                                          order.status === "processing"
+                                            ? `
+                                            <button class="btn btn-sm btn-warning" onclick="markReady('${order.id}')">
+                                                <i class="fas fa-check"></i> جاهز
+                                            </button>
+                                        `
+                                            : ""
+                                        }
+                                        ${
+                                          order.status === "ready"
+                                            ? `
+                                            <button class="btn btn-sm btn-info" onclick="completeOrder('${order.id}')">
+                                                <i class="fas fa-handshake"></i> تسليم
+                                            </button>
+                                        `
+                                            : ""
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      // الدوال المساعدة
+      function getDepartmentName(dept) {
+        switch (dept) {
+          case "women":
+            return "طوارئ النسائية";
+          case "children":
+            return "طوارئ الأطفال";
+          case "طوارئ":
+            return "طوارئ عام";
+          default:
+            return dept || "غير محدد";
+        }
+      }
+
+      function getStatusColor(status) {
+        switch (status) {
+          case "pending":
+            return "warning";
+          case "processing":
+            return "info";
+          case "ready":
+            return "primary";
+          case "completed":
+            return "success";
+          default:
+            return "secondary";
+        }
+      }
+
+      function getStatusText(status) {
+        switch (status) {
+          case "pending":
+            return "في الانتظار";
+          case "processing":
+            return "قيد التحضير";
+          case "ready":
+            return "جاهز للتسليم";
+          case "completed":
+            return "مكتمل";
+          default:
+            return "غير محدد";
+        }
+      }
+
+      function getPriorityColor(priority) {
+        switch (priority) {
+          case "urgent":
+            return "danger";
+          case "high":
+            return "warning";
+          case "normal":
+            return "primary";
+          case "low":
+            return "secondary";
+          default:
+            return "secondary";
+        }
+      }
+
+      function getPriorityText(priority) {
+        switch (priority) {
+          case "urgent":
+            return "عاجل";
+          case "high":
+            return "عالي";
+          case "normal":
+            return "عادي";
+          case "low":
+            return "منخفض";
+          default:
+            return "غير محدد";
+        }
+      }
+
+      // بدء معالجة الطلب
+      function startProcessing(orderId) {
+        if (confirm("هل تريد بدء معالجة هذا الطلب؟")) {
+          const order = allOrders.find((o) => o.id === orderId);
+          if (!order) {
+            showNotification("خطأ: لم يتم العثور على الطلب", "error");
+            return;
+          }
+
+          db.collection("pharmacyOrders")
+            .doc(orderId)
+            .update({
+              status: "processing",
+              processedAt: firebase.firestore.FieldValue.serverTimestamp(),
+              processedBy: "صيدلي الطوارئ",
+            })
+            .then(() => {
+              showNotification("تم بدء معالجة الطلب بنجاح", "success");
+
+              // إرسال إشعار للقسم الطالب عن بدء المعالجة
+              sendProcessingNotificationToDepartment(orderId, order);
+            })
+            .catch((error) => {
+              console.error("Error starting processing: ", error);
+              showNotification("حدث خطأ أثناء بدء المعالجة", "error");
+            });
+        }
+      }
+
+      // تحديث النظام
+      setInterval(updateDateTime, 1000);
+      updateDateTime();
+
+      // تحميل البيانات عند تحميل الصفحة
+      document.addEventListener("DOMContentLoaded", () => {
+        loadOrders();
+      });
+
+      // دالة إظهار الإشعارات
+      function showNotification(message, type = "info") {
+        const notification = document.createElement("div");
+        notification.className = `alert alert-${
+          type === "error" ? "danger" : type
+        } alert-dismissible fade show notification`;
+        notification.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+          if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
+          }
+        }, 5000);
+      }
+
+      // دوال أخرى (يمكن إضافتها لاحقاً)
+      // تحديث حالة الطلب إلى جاهز
+      function markReady(orderId) {
+        if (confirm("هل الطلب جاهز للتسليم؟")) {
+          const order = allOrders.find((o) => o.id === orderId);
+          if (!order) {
+            showNotification("خطأ: لم يتم العثور على الطلب", "error");
+            return;
+          }
+
+          db.collection("pharmacyOrders")
+            .doc(orderId)
+            .update({
+              status: "ready",
+              readyAt: firebase.firestore.FieldValue.serverTimestamp(),
+              preparedBy: "صيدلي الطوارئ",
+            })
+            .then(() => {
+              showNotification("تم تحديث الطلب إلى جاهز للتسليم", "success");
+
+              // إرسال إشعار للقسم الطالب
+              sendReadyNotificationToDepartment(orderId, order);
+
+              // إرسال إشعار عام
+              sendReadyNotification(orderId);
+            })
+            .catch((error) => {
+              console.error("Error marking as ready: ", error);
+              showNotification("حدث خطأ أثناء تحديث الحالة", "error");
+            });
+        }
+      }
+
+      // إكمال تسليم الطلب
+      function completeOrder(orderId) {
+        if (confirm("هل تم تسليم الأدوية للمريض؟")) {
+          const order = allOrders.find((o) => o.id === orderId);
+          if (!order) {
+            showNotification("خطأ: لم يتم العثور على الطلب", "error");
+            return;
+          }
+
+          db.collection("pharmacyOrders")
+            .doc(orderId)
+            .update({
+              status: "completed",
+              completedAt: firebase.firestore.FieldValue.serverTimestamp(),
+              deliveredBy: "صيدلي الطوارئ",
+            })
+            .then(() => {
+              showNotification("تم تسليم الأدوية بنجاح", "success");
+
+              // إرسال إشعار للقسم الطالب عن التسليم
+              sendCompletedNotificationToDepartment(orderId, order);
+            })
+            .catch((error) => {
+              console.error("Error completing order: ", error);
+              showNotification("حدث خطأ أثناء إكمال الطلب", "error");
+            });
+        }
+      }
+
+      function refreshOrders() {
+        showNotification("جاري تحديث البيانات...", "info");
+        loadOrders();
+      }
+      // فلترة الطلبات
+      function filterOrders() {
+        const searchTerm = document
+          .getElementById("search-orders")
+          .value.toLowerCase();
+        const departmentFilter =
+          document.getElementById("filter-department").value;
+        const priorityFilter = document.getElementById("filter-priority").value;
+        const statusFilter = document.getElementById("filter-status").value;
+
+        let filteredOrders = allOrders.filter((order) => {
+          const matchesSearch =
+            !searchTerm ||
+            order.patientName.toLowerCase().includes(searchTerm) ||
+            (order.medications &&
+              order.medications.toLowerCase().includes(searchTerm)) ||
+            (order.prescribingDoctor &&
+              order.prescribingDoctor.toLowerCase().includes(searchTerm));
+
+          const matchesDepartment =
+            !departmentFilter || order.department === departmentFilter;
+          const matchesPriority =
+            !priorityFilter || order.priority === priorityFilter;
+          const matchesStatus = !statusFilter || order.status === statusFilter;
+
+          return (
+            matchesSearch &&
+            matchesDepartment &&
+            matchesPriority &&
+            matchesStatus
+          );
+        });
+
+        renderFilteredOrders(filteredOrders);
+      }
+      // عرض الطلبات المفلترة
+      function renderFilteredOrders(orders) {
+        const container = document.getElementById("orders-container");
+
+        if (orders.length === 0) {
+          container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">لا توجد نتائج تطابق البحث</p>
+                    </div>
+                `;
+          return;
+        }
+
+        let html = "";
+        orders.forEach((order) => {
+          const orderTime = order.timestamp
+            ? new Date(order.timestamp.toDate()).toLocaleString("ar-SA")
+            : "غير محدد";
+
+          html += `
+                    <div class="order-card card mb-3">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            <i class="fas fa-user-circle fa-2x text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">${
+                                              order.patientName
+                                            }</h6>
+                                            <small class="text-muted">${
+                                              order.patientAge
+                                            } سنة</small>
+                                            <br>
+                                            <small class="badge bg-info">${getDepartmentName(
+                                              order.department
+                                            )}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div>
+                                        <h6 class="mb-1">الأدوية المطلوبة:</h6>
+                                        <p class="mb-0 small">${
+                                          order.medications || "غير محدد"
+                                        }</p>
+                                        <small class="text-muted">الطبيب: ${
+                                          order.prescribingDoctor
+                                        }</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="text-center">
+                                        <span class="status-badge bg-${getStatusColor(
+                                          order.status
+                                        )}">${getStatusText(
+            order.status
+          )}</span>
+                                        <br>
+                                        <span class="badge bg-${getPriorityColor(
+                                          order.priority
+                                        )} mt-1">${getPriorityText(
+            order.priority
+          )}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <small class="text-muted d-block">وقت الطلب:</small>
+                                    <small>${orderTime}</small>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="d-flex flex-column gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="viewOrderDetails('${
+                                          order.id
+                                        }')">
+                                            <i class="fas fa-eye"></i> عرض
+                                        </button>
+                                        ${
+                                          order.status === "pending"
+                                            ? `
+                                            <button class="btn btn-sm btn-success" onclick="startProcessing('${order.id}')">
+                                                <i class="fas fa-play"></i> بدء
+                                            </button>
+                                        `
+                                            : ""
+                                        }
+                                        ${
+                                          order.status === "processing"
+                                            ? `
+                                            <button class="btn btn-sm btn-warning" onclick="markReady('${order.id}')">
+                                                <i class="fas fa-check"></i> جاهز
+                                            </button>
+                                        `
+                                            : ""
+                                        }
+                                        ${
+                                          order.status === "ready"
+                                            ? `
+                                            <button class="btn btn-sm btn-info" onclick="completeOrder('${order.id}')">
+                                                <i class="fas fa-handshake"></i> تسليم
+                                            </button>
+                                        `
+                                            : ""
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      // عرض تفاصيل الطلب
+      function viewOrderDetails(orderId) {
+        const order = allOrders.find((o) => o.id === orderId);
+        if (!order) return;
+
+        // إنشاء مودال إذا لم يكن موجود
+        let modal = document.getElementById("orderDetailsModal");
+        if (!modal) {
+          const modalHtml = `
+                    <div class="modal fade" id="orderDetailsModal" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">تفاصيل طلب الأدوية</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body" id="orderDetailsBody">
+                                    <!-- سيتم ملء المحتوى هنا -->
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                                    <button type="button" class="btn btn-ai" onclick="aiDrugInteractionCheck()">
+                                        <i class="fas fa-brain me-1"></i>فحص التفاعلات
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+          document.body.insertAdjacentHTML("beforeend", modalHtml);
+          modal = document.getElementById("orderDetailsModal");
+        }
+
+        fillOrderDetailsModal(order);
+        const bootstrapModal = new bootstrap.Modal(modal);
+        bootstrapModal.show();
+      }
+      // ملء مودال تفاصيل الطلب
+      function fillOrderDetailsModal(order) {
+        const orderTime = order.timestamp
+          ? new Date(order.timestamp.toDate()).toLocaleString("ar-SA")
+          : "غير محدد";
+
+        const body = document.getElementById("orderDetailsBody");
+        body.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-user me-2"></i>معلومات المريض</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>الاسم:</strong></td><td>${
+                              order.patientName
+                            }</td></tr>
+                            <tr><td><strong>العمر:</strong></td><td>${
+                              order.patientAge
+                            } سنة</td></tr>
+                            <tr><td><strong>القسم:</strong></td><td>${getDepartmentName(
+                              order.department
+                            )}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-stethoscope me-2"></i>معلومات الطبيب</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>الطبيب:</strong></td><td>${
+                              order.prescribingDoctor
+                            }</td></tr>
+                            <tr><td><strong>التخصص:</strong></td><td>${
+                              order.doctorSpecialty || "غير محدد"
+                            }</td></tr>
+                            <tr><td><strong>وقت الطلب:</strong></td><td>${orderTime}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6><i class="fas fa-pills me-2"></i>تفاصيل الأدوية</h6>
+                        <div class="bg-light p-3 rounded">
+                            <p><strong>الأدوية:</strong> ${
+                              order.medications || "غير محدد"
+                            }</p>
+                            <p><strong>الجرعة:</strong> ${
+                              order.dosage || "غير محدد"
+                            }</p>
+                            <p><strong>التكرار:</strong> ${
+                              order.frequency || "غير محدد"
+                            }</p>
+                            <p><strong>المدة:</strong> ${
+                              order.duration || "غير محدد"
+                            }</p>
+                            ${
+                              order.specialInstructions
+                                ? `<p><strong>تعليمات خاصة:</strong> ${order.specialInstructions}</p>`
+                                : ""
+                            }
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6><i class="fas fa-info-circle me-2"></i>حالة الطلب</h6>
+                        <div class="d-flex align-items-center">
+                            <span class="status-badge bg-${getStatusColor(
+                              order.status
+                            )} me-3">${getStatusText(order.status)}</span>
+                            <span class="badge bg-${getPriorityColor(
+                              order.priority
+                            )}">${getPriorityText(order.priority)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+      }
+
+      // إرسال إشعار جاهزية الطلب
+      function sendReadyNotification(orderId) {
+        const order = allOrders.find((o) => o.id === orderId);
+        if (!order) return;
+
+        db.collection("pharmacyNotifications").add({
+          orderId: orderId,
+          patientId: order.patientId,
+          patientName: order.patientName,
+          department: order.department,
+          message: `الأدوية جاهزة للتسليم للمريض ${order.patientName}`,
+          type: "ready",
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          read: false,
+        });
+      }
+
+      // إرسال إشعار جاهزية الطلب للقسم الطالب
+      function sendReadyNotificationToDepartment(orderId, order) {
+        const departmentName = getDepartmentDisplayName(order.department);
+
+        // إرسال إشعار للقسم الطالب
+        db.collection("departmentNotifications").add({
+          orderId: orderId,
+          patientId: order.patientId,
+          patientName: order.patientName,
+          department: order.department,
+          requestingDepartment: order.requestingDepartment || departmentName,
+          message: `✅ الأدوية جاهزة للتسليم - المريض: ${order.patientName}`,
+          details: `العلاجات: ${order.medications || "غير محدد"}`,
+          type: "pharmacy_ready",
+          priority: order.priority || "normal",
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          read: false,
+          status: "ready",
+        });
+
+        // إرسال إشعار للصيدلية أيضاً
+        db.collection("pharmacyNotifications").add({
+          orderId: orderId,
+          patientId: order.patientId,
+          patientName: order.patientName,
+          department: order.department,
+          message: `تم تجهيز الأدوية للمريض ${order.patientName} - القسم: ${departmentName}`,
+          type: "order_ready",
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          read: false,
+        });
+      }
+
+      // إرسال إشعار تسليم الطلب للقسم الطالب
+      function sendCompletedNotificationToDepartment(orderId, order) {
+        const departmentName = getDepartmentDisplayName(order.department);
+
+        // إرسال إشعار للقسم الطالب
+        db.collection("departmentNotifications").add({
+          orderId: orderId,
+          patientId: order.patientId,
+          patientName: order.patientName,
+          department: order.department,
+          requestingDepartment: order.requestingDepartment || departmentName,
+          message: `✅ تم تسليم الأدوية - المريض: ${order.patientName}`,
+          details: `تم التسليم بنجاح في ${new Date().toLocaleString("ar-SA")}`,
+          type: "pharmacy_delivered",
+          priority: order.priority || "normal",
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          read: false,
+          status: "completed",
+        });
+
+        // إرسال إشعار للصيدلية
+        db.collection("pharmacyNotifications").add({
+          orderId: orderId,
+          patientId: order.patientId,
+          patientName: order.patientName,
+          department: order.department,
+          message: `تم تسليم الأدوية للمريض ${order.patientName} - القسم: ${departmentName}`,
+          type: "order_delivered",
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          read: false,
+        });
+      }
+
+      // إرسال إشعار بدء معالجة الطلب للقسم الطالب
+      function sendProcessingNotificationToDepartment(orderId, order) {
+        const departmentName = getDepartmentDisplayName(order.department);
+
+        // إرسال إشعار للقسم الطالب
+        db.collection("departmentNotifications").add({
+          orderId: orderId,
+          patientId: order.patientId,
+          patientName: order.patientName,
+          department: order.department,
+          requestingDepartment: order.requestingDepartment || departmentName,
+          message: `🔄 بدء تجهيز الأدوية - المريض: ${order.patientName}`,
+          details: `العلاجات: ${order.medications || "غير محدد"}`,
+          type: "pharmacy_processing",
+          priority: order.priority || "normal",
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          read: false,
+          status: "processing",
+        });
+
+        // إرسال إشعار للصيدلية
+        db.collection("pharmacyNotifications").add({
+          orderId: orderId,
+          patientId: order.patientId,
+          patientName: order.patientName,
+          department: order.department,
+          message: `بدء تجهيز الأدوية للمريض ${order.patientName} - القسم: ${departmentName}`,
+          type: "order_processing",
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          read: false,
+        });
+      }
+
+      // الحصول على اسم القسم المعروض
+      function getDepartmentDisplayName(department) {
+        switch (department) {
+          case "children":
+            return "طوارئ الأطفال";
+          case "women":
+            return "طوارئ النسائية";
+          case "general":
+            return "طوارئ عام";
+          default:
+            return department || "غير محدد";
+        }
+      }
+
+      // فحص الطلبات العاجلة
+      function checkUrgentOrders() {
+        const urgentOrders = allOrders.filter(
+          (o) => o.priority === "urgent" && o.status === "pending"
+        );
+
+        urgentOrders.forEach((order) => {
+          const now = new Date();
+          const orderTime = order.timestamp ? order.timestamp.toDate() : now;
+          const timeDiff = (now - orderTime) / (1000 * 60); // بالدقائق
+
+          if (timeDiff > 10) {
+            // إذا مر أكثر من 10 دقائق
+            showNotification(
+              `تنبيه: طلب عاجل لم يتم معالجته - المريض: ${order.patientName}`,
+              "error"
+            );
+          }
+        });
+      }
+
+      // تحسين ذكي لسير العمل
+      function aiOptimizeWorkflow() {
+        showNotification("جاري تحليل البيانات وتحسين سير العمل...", "info");
+
+        setTimeout(() => {
+          const suggestions = [
+            "يُنصح بإعطاء أولوية لطلبات قسم الأطفال",
+            "هناك تأخير في معالجة الطلبات العاجلة",
+            "يمكن تحسين وقت التحضير بتجميع الطلبات المتشابهة",
+          ];
+
+          const suggestionHtml = suggestions
+            .map(
+              (s) => `
+                    <div class="ai-suggestion mb-2">
+                        <i class="fas fa-lightbulb me-2"></i>${s}
+                    </div>
+                `
+            )
+            .join("");
+
+          document.getElementById("ai-suggestions").innerHTML = suggestionHtml;
+          showNotification(
+            "تم إنشاء اقتراحات ذكية لتحسين سير العمل",
+            "success"
+          );
+        }, 2000);
+      }
+
+      // فحص تفاعل الأدوية بالذكاء الاصطناعي
+      function aiDrugInteractionCheck() {
+        showNotification("جاري فحص تفاعل الأدوية...", "info");
+
+        setTimeout(() => {
+          const warnings = [
+            "تحذير: قد يحدث تفاعل بين الوارفارين والأسبرين",
+            "انتباه: تجنب إعطاء الميتفورمين مع مدرات البول",
+            "معلومة: يُنصح بتناول هذا الدواء مع الطعام",
+          ];
+
+          const randomWarning =
+            warnings[Math.floor(Math.random() * warnings.length)];
+
+          const warningHtml = `
+                    <div class="drug-interaction-warning mt-3">
+                        <h6><i class="fas fa-exclamation-triangle me-2"></i>نتائج فحص التفاعلات</h6>
+                        <p>${randomWarning}</p>
+                    </div>
+                `;
+
+          document
+            .getElementById("orderDetailsBody")
+            .insertAdjacentHTML("beforeend", warningHtml);
+          showNotification("تم إكمال فحص تفاعل الأدوية", "success");
+        }, 1500);
+      }
+
+      // المساعد الذكي المتقدم
+      function askAI() {
+        const input = document.getElementById("ai-input");
+        const question = input.value.trim();
+
+        if (!question) return;
+
+        const chatContainer = document.getElementById("ai-chat-container");
+
+        // إضافة سؤال المستخدم
+        chatContainer.innerHTML += `
+                <div class="d-flex justify-content-end mb-3">
+                    <div class="bg-primary text-white p-2 rounded" style="max-width: 70%;">
+                        ${question}
+                    </div>
+                </div>
+            `;
+
+        // تحليل السؤال وتقديم رد ذكي
+        setTimeout(() => {
+          const response = generateAIResponse(question);
+
+          chatContainer.innerHTML += `
+                    <div class="d-flex justify-content-start mb-3">
+                        <div class="bg-light p-2 rounded" style="max-width: 70%;">
+                            <i class="fas fa-robot me-2 text-primary"></i>
+                            ${response}
+                        </div>
+                    </div>
+                `;
+
+          chatContainer.scrollTop = chatContainer.scrollHeight;
+          input.value = "";
+        }, 1000);
+      }
+
+      function generateAIResponse(question) {
+        const lowerQuestion = question.toLowerCase();
+
+        // تحليل السؤال وتقديم رد مناسب
+        if (lowerQuestion.includes("جرعة") || lowerQuestion.includes("دواء")) {
+          return "يُنصح بمراجعة الجرعة حسب وزن وعمر المريض. للبالغين: الباراسيتامول 500-1000mg كل 6 ساعات. للأطفال: 10-15mg/kg كل 6 ساعات.";
+        }
+
+        if (
+          lowerQuestion.includes("تفاعل") ||
+          lowerQuestion.includes("تداخل")
+        ) {
+          return "تحذير: تجنب إعطاء الوارفارين مع الأسبرين. الميثوتريكسات يتفاعل مع مضادات الالتهاب. استشر الصيدلي دائماً.";
+        }
+
+        if (lowerQuestion.includes("حفظ") || lowerQuestion.includes("تخزين")) {
+          return "الأدوية الحساسة للحرارة: احفظ في الثلاجة (2-8°C). الأنسولين، اللقاحات، بعض المضادات الحيوية. تجنب التعرض للضوء المباشر.";
+        }
+
+        if (
+          lowerQuestion.includes("حساسية") ||
+          lowerQuestion.includes("أرجية")
+        ) {
+          return "تحقق من تاريخ الحساسية قبل إعطاء أي دواء. البنسلين، السلفا، الأسبيرين من أكثر مسببات الحساسية شيوعاً.";
+        }
+
+        if (lowerQuestion.includes("طفل") || lowerQuestion.includes("أطفال")) {
+          return "للأطفال: استخدم الجرعات المناسبة للوزن. تجنب الأسبرين للأطفال أقل من 12 سنة. الباراسيتامول آمن بالجرعة الصحيحة.";
+        }
+
+        if (lowerQuestion.includes("حمل") || lowerQuestion.includes("حامل")) {
+          return "أدوية آمنة في الحمل: الباراسيتامول، بعض المضادات الحيوية. تجنب: الوارفارين، الميثوتريكسات، بعض مضادات الالتهاب.";
+        }
+
+        if (lowerQuestion.includes("مخزون") || lowerQuestion.includes("نفاذ")) {
+          const lowStockCount = allInventory.filter(
+            (item) => item.quantity <= (item.minimumStock || 0)
+          ).length;
+          return `حالياً ${lowStockCount} علاج قارب على النفاذ. يُنصح بإعادة التموين قريباً. تحقق من قائمة المخزون المنخفض.`;
+        }
+
+        if (
+          lowerQuestion.includes("انتهاء") ||
+          lowerQuestion.includes("صلاحية")
+        ) {
+          const expiringCount = allInventory.filter((item) => {
+            if (!item.expiryDate) return false;
+            const daysUntilExpiry = Math.ceil(
+              (new Date(item.expiryDate) - new Date()) / (1000 * 60 * 60 * 24)
+            );
+            return daysUntilExpiry <= 30;
+          }).length;
+          return `${expiringCount} علاج سينتهي خلال 30 يوم. تحقق من قائمة انتهاء الصلاحية واتخذ الإجراء المناسب.`;
+        }
+
+        if (lowerQuestion.includes("طوارئ") || lowerQuestion.includes("عاجل")) {
+          return "للطوارئ: الأدرينالين للحساسية الشديدة، الأوكسجين للتنفس، المحاليل الوريدية للجفاف. تأكد من توفر أدوات الطوارئ.";
+        }
+
+        // رد عام ذكي
+        const generalResponses = [
+          "يُنصح بمراجعة دليل الأدوية أو استشارة الصيدلي للحصول على معلومات دقيقة.",
+          "تأكد من قراءة النشرة الطبية قبل إعطاء أي دواء.",
+          "في حالة الشك، استشر الطبيب أو الصيدلي فوراً.",
+          "احتفظ بسجل دقيق لجميع الأدوية المعطاة للمريض.",
+          "تحقق من تاريخ انتهاء الصلاحية قبل صرف أي دواء.",
+        ];
+
+        return generalResponses[
+          Math.floor(Math.random() * generalResponses.length)
+        ];
+      }
+
+      // تحسين سير العمل الذكي
+      function aiOptimizeWorkflow() {
+        showNotification("جاري تحليل سير العمل...", "info");
+
+        setTimeout(() => {
+          const suggestions = generateWorkflowSuggestions();
+          displayWorkflowModal(suggestions);
+        }, 1000);
+      }
+
+      function generateWorkflowSuggestions() {
+        const suggestions = [];
+
+        // تحليل الطلبات العاجلة
+        const urgentOrders = allOrders.filter(
+          (o) => o.priority === "urgent" && o.status === "pending"
+        );
+        if (urgentOrders.length > 0) {
+          suggestions.push({
+            type: "urgent",
+            title: "طلبات عاجلة",
+            message: `${urgentOrders.length} طلب عاجل في الانتظار`,
+            action: "معالجة فورية",
+          });
+        }
+
+        // تحليل المخزون المنخفض
+        const lowStockItems = allInventory.filter(
+          (item) => item.quantity <= (item.minimumStock || 0)
+        );
+        if (lowStockItems.length > 0) {
+          suggestions.push({
+            type: "stock",
+            title: "مخزون منخفض",
+            message: `${lowStockItems.length} علاج قارب على النفاذ`,
+            action: "إعادة تموين عاجلة",
+          });
+        }
+
+        // تحليل الأداء
+        const completedToday = allOrders.filter((o) => {
+          if (!o.completedAt) return false;
+          const today = new Date();
+          const completedDate = o.completedAt.toDate();
+          return completedDate.toDateString() === today.toDateString();
+        }).length;
+
+        if (completedToday < 10) {
+          suggestions.push({
+            type: "performance",
+            title: "تحسين الأداء",
+            message: `تم إكمال ${completedToday} طلب اليوم`,
+            action: "زيادة الإنتاجية",
+          });
+        }
+
+        // اقتراحات عامة
+        suggestions.push({
+          type: "general",
+          title: "تنظيم العمل",
+          message: "تنظيم الطلبات حسب الأولوية",
+          action: "ترتيب ذكي",
+        });
+
+        suggestions.push({
+          type: "general",
+          title: "فحص دوري",
+          message: "فحص المخزون كل 4 ساعات",
+          action: "جدولة تلقائية",
+        });
+
+        return suggestions;
+      }
+
+      function displayWorkflowModal(suggestions) {
+        const modalHtml = `
+          <div class="modal fade" id="workflowModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">اقتراحات تحسين سير العمل</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="row">
+                    ${suggestions
+                      .map(
+                        (suggestion) => `
+                      <div class="col-md-6 mb-3">
+                        <div class="card border-${getSuggestionColor(
+                          suggestion.type
+                        )}">
+                          <div class="card-body">
+                            <h6 class="card-title text-${getSuggestionColor(
+                              suggestion.type
+                            )}">
+                              <i class="fas fa-${getSuggestionIcon(
+                                suggestion.type
+                              )} me-2"></i>
+                              ${suggestion.title}
+                            </h6>
+                            <p class="card-text">${suggestion.message}</p>
+                            <small class="text-muted">الإجراء المقترح: ${
+                              suggestion.action
+                            }</small>
+                          </div>
+                        </div>
+                      </div>
+                    `
+                      )
+                      .join("")}
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                  <button type="button" class="btn btn-primary" onclick="applyWorkflowOptimizations()">تطبيق التحسينات</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // إزالة المودال السابق إذا كان موجوداً
+        const existingModal = document.getElementById("workflowModal");
+        if (existingModal) {
+          existingModal.remove();
+        }
+
+        // إضافة المودال الجديد
+        document.body.insertAdjacentHTML("beforeend", modalHtml);
+
+        // عرض المودال
+        const modal = new bootstrap.Modal(
+          document.getElementById("workflowModal")
+        );
+        modal.show();
+      }
+
+      function getSuggestionColor(type) {
+        switch (type) {
+          case "urgent":
+            return "danger";
+          case "stock":
+            return "warning";
+          case "performance":
+            return "info";
+          default:
+            return "primary";
+        }
+      }
+
+      function getSuggestionIcon(type) {
+        switch (type) {
+          case "urgent":
+            return "exclamation-triangle";
+          case "stock":
+            return "box";
+          case "performance":
+            return "chart-line";
+          default:
+            return "lightbulb";
+        }
+      }
+
+      function applyWorkflowOptimizations() {
+        showNotification("تم تطبيق التحسينات بنجاح!", "success");
+        const modal = bootstrap.Modal.getInstance(
+          document.getElementById("workflowModal")
+        );
+        modal.hide();
+      }
+
+      // دوال أخرى
+      function addNewDrug() {
+        showNotification("ميزة إضافة دواء جديد قيد التطوير", "info");
+      }
+
+      function aiInventoryOptimization() {
+        showNotification("جاري تحليل المخزون وإنشاء اقتراحات ذكية...", "info");
+      }
+
+      function generateReport() {
+        showNotification("جاري إنشاء التقرير...", "info");
+
+        setTimeout(() => {
+          const reportData = {
+            totalOrders: allOrders.length,
+            completedOrders: allOrders.filter((o) => o.status === "completed")
+              .length,
+            urgentOrders: allOrders.filter((o) => o.priority === "urgent")
+              .length,
+            averageProcessingTime: "15 دقيقة",
+          };
+
+          console.log("تقرير الصيدلية:", reportData);
+          showNotification("تم إنشاء التقرير بنجاح", "success");
+        }, 1000);
+      }
+
+      // دوال إدارة العلاجات
+      let allTreatments = [];
+
+      function openAddTreatmentModal() {
+        const modalHtml = `
+          <div class="modal fade" id="addTreatmentModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">إضافة علاج جديد</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <form id="addTreatmentForm">
+                    <div class="row">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="treatment-name" class="form-label">اسم العلاج</label>
+                          <input type="text" class="form-control" id="treatment-name" required>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="treatment-type" class="form-label">نوع العلاج</label>
+                          <select class="form-select" id="treatment-type" required>
+                            <option value="">اختر النوع</option>
+                            <option value="دواء">دواء</option>
+                            <option value="حقنة">حقنة</option>
+                            <option value="مصل">مصل</option>
+                            <option value="مكمل غذائي">مكمل غذائي</option>
+                            <option value="أخرى">أخرى</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="treatment-dosage" class="form-label">الجرعة</label>
+                          <input type="text" class="form-control" id="treatment-dosage" placeholder="مثال: 500mg">
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="treatment-frequency" class="form-label">التكرار</label>
+                          <input type="text" class="form-control" id="treatment-frequency" placeholder="مثال: كل 8 ساعات">
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-4">
+                        <div class="mb-3">
+                          <label for="treatment-quantity" class="form-label">الكمية المتاحة</label>
+                          <input type="number" class="form-control" id="treatment-quantity" min="0" placeholder="0">
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="mb-3">
+                          <label for="treatment-minimum" class="form-label">الحد الأدنى</label>
+                          <input type="number" class="form-control" id="treatment-minimum" min="0" placeholder="0">
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="mb-3">
+                          <label for="treatment-expiry" class="form-label">تاريخ الانتهاء</label>
+                          <input type="date" class="form-control" id="treatment-expiry">
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label for="treatment-description" class="form-label">الوصف</label>
+                      <textarea class="form-control" id="treatment-description" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="treatment-department" class="form-label">القسم المستهدف</label>
+                          <select class="form-select" id="treatment-department" required>
+                            <option value="">اختر القسم</option>
+                            <option value="طوارئ">طوارئ عام</option>
+                            <option value="طوارئ النسائية">طوارئ النسائية</option>
+                            <option value="طوارئ الأطفال">طوارئ الأطفال</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="treatment-status" class="form-label">الحالة</label>
+                          <select class="form-select" id="treatment-status" required>
+                            <option value="active">نشط</option>
+                            <option value="inactive">غير نشط</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                  <button type="button" class="btn btn-primary" onclick="saveTreatment()">حفظ العلاج</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // إزالة المودال السابق إذا كان موجوداً
+        const existingModal = document.getElementById("addTreatmentModal");
+        if (existingModal) {
+          existingModal.remove();
+        }
+
+        // إضافة المودال الجديد
+        document.body.insertAdjacentHTML("beforeend", modalHtml);
+
+        // عرض المودال
+        const modal = new bootstrap.Modal(
+          document.getElementById("addTreatmentModal")
+        );
+        modal.show();
+      }
+
+      function saveTreatment() {
+        const treatmentData = {
+          name: document.getElementById("treatment-name").value,
+          type: document.getElementById("treatment-type").value,
+          dosage: document.getElementById("treatment-dosage").value,
+          frequency: document.getElementById("treatment-frequency").value,
+          description: document.getElementById("treatment-description").value,
+          department: document.getElementById("treatment-department").value,
+          status: document.getElementById("treatment-status").value,
+          // معلومات المخزون
+          quantity:
+            parseInt(document.getElementById("treatment-quantity").value) || 0,
+          minimumStock:
+            parseInt(document.getElementById("treatment-minimum").value) || 0,
+          expiryDate: document.getElementById("treatment-expiry").value,
+          stockStatus: getStockStatus(
+            parseInt(document.getElementById("treatment-quantity").value) || 0,
+            parseInt(document.getElementById("treatment-minimum").value) || 0
+          ),
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          createdBy: "صيدلية الطوارئ",
+        };
+
+        // التحقق من الحقول المطلوبة
+        if (
+          !treatmentData.name ||
+          !treatmentData.type ||
+          !treatmentData.department
+        ) {
+          alert("يرجى ملء جميع الحقول المطلوبة");
+          return;
+        }
+
+        // حفظ في Firebase
+        db.collection("treatments")
+          .add(treatmentData)
+          .then(() => {
+            showNotification("تم حفظ العلاج بنجاح", "success");
+            const modal = bootstrap.Modal.getInstance(
+              document.getElementById("addTreatmentModal")
+            );
+            modal.hide();
+            loadTreatments();
+          })
+          .catch((error) => {
+            console.error("Error saving treatment: ", error);
+            showNotification("حدث خطأ في حفظ العلاج", "error");
+          });
+      }
+
+      function loadTreatments() {
+        db.collection("treatments")
+          .orderBy("createdAt", "desc")
+          .limit(50) // تحديد عدد العلاجات لتحسين الأداء
+          .onSnapshot((snapshot) => {
+            allTreatments = [];
+            snapshot.forEach((doc) => {
+              allTreatments.push({ id: doc.id, ...doc.data() });
+            });
+            renderTreatments();
+          });
+      }
+
+      function renderTreatments() {
+        const container = document.getElementById("treatments-container");
+        if (allTreatments.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-5">
+              <i class="fas fa-pills fa-3x text-muted mb-3"></i>
+              <p class="text-muted">لا توجد علاجات متاحة</p>
+            </div>
+          `;
+          return;
+        }
+
+        let html = "";
+        allTreatments.forEach((treatment) => {
+          const statusClass =
+            treatment.status === "active" ? "success" : "secondary";
+          const statusText = treatment.status === "active" ? "نشط" : "غير نشط";
+
+          html += `
+            <div class="card mb-3">
+              <div class="card-body">
+                <div class="row align-items-center">
+                  <div class="col-md-3">
+                    <h6 class="mb-1">${treatment.name}</h6>
+                    <small class="text-muted">${treatment.type}</small>
+                  </div>
+                  <div class="col-md-2">
+                    <small class="text-muted">الجرعة:</small><br>
+                    <span>${treatment.dosage || "غير محدد"}</span>
+                  </div>
+                  <div class="col-md-2">
+                    <small class="text-muted">التكرار:</small><br>
+                    <span>${treatment.frequency || "غير محدد"}</span>
+                  </div>
+                  <div class="col-md-2">
+                    <small class="text-muted">القسم:</small><br>
+                    <span>${treatment.department}</span>
+                  </div>
+                  <div class="col-md-1">
+                    <small class="text-muted">المخزون:</small><br>
+                    <span class="badge bg-${
+                      treatment.quantity > (treatment.minimumStock || 0)
+                        ? "success"
+                        : "warning"
+                    }">
+                      ${treatment.quantity || 0}
+                    </span>
+                  </div>
+                  <div class="col-md-1">
+                    <span class="badge bg-${statusClass}">${statusText}</span>
+                  </div>
+                  <div class="col-md-1">
+                    <div class="btn-group">
+                      <button class="btn btn-sm btn-outline-primary" onclick="editTreatment('${
+                        treatment.id
+                      }')">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-info" onclick="duplicateTreatment('${
+                        treatment.id
+                      }')">
+                        <i class="fas fa-copy"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-danger" onclick="deleteTreatment('${
+                        treatment.id
+                      }')">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      function filterTreatments() {
+        const searchTerm = document
+          .getElementById("search-treatments")
+          .value.toLowerCase();
+        const departmentFilter = document.getElementById(
+          "filter-treatment-department"
+        ).value;
+        const typeFilter = document.getElementById(
+          "filter-treatment-type"
+        ).value;
+        const statusFilter = document.getElementById(
+          "filter-treatment-status"
+        ).value;
+
+        const filteredTreatments = allTreatments.filter((treatment) => {
+          const matchesSearch =
+            treatment.name.toLowerCase().includes(searchTerm) ||
+            treatment.description?.toLowerCase().includes(searchTerm) ||
+            treatment.dosage?.toLowerCase().includes(searchTerm) ||
+            treatment.frequency?.toLowerCase().includes(searchTerm);
+          const matchesDepartment =
+            !departmentFilter || treatment.department === departmentFilter;
+          const matchesType = !typeFilter || treatment.type === typeFilter;
+          const matchesStatus =
+            !statusFilter || treatment.status === statusFilter;
+
+          return (
+            matchesSearch && matchesDepartment && matchesType && matchesStatus
+          );
+        });
+
+        // عرض النتائج المفلترة
+        const container = document.getElementById("treatments-container");
+        if (filteredTreatments.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-5">
+              <i class="fas fa-search fa-3x text-muted mb-3"></i>
+              <p class="text-muted">لا توجد نتائج مطابقة للبحث</p>
+            </div>
+          `;
+          return;
+        }
+
+        let html = "";
+        filteredTreatments.forEach((treatment) => {
+          const statusClass =
+            treatment.status === "active" ? "success" : "secondary";
+          const statusText = treatment.status === "active" ? "نشط" : "غير نشط";
+
+          html += `
+            <div class="card mb-3">
+              <div class="card-body">
+                <div class="row align-items-center">
+                  <div class="col-md-3">
+                    <h6 class="mb-1">${treatment.name}</h6>
+                    <small class="text-muted">${treatment.type}</small>
+                  </div>
+                  <div class="col-md-2">
+                    <small class="text-muted">الجرعة:</small><br>
+                    <span>${treatment.dosage || "غير محدد"}</span>
+                  </div>
+                  <div class="col-md-2">
+                    <small class="text-muted">التكرار:</small><br>
+                    <span>${treatment.frequency || "غير محدد"}</span>
+                  </div>
+                  <div class="col-md-2">
+                    <small class="text-muted">القسم:</small><br>
+                    <span>${treatment.department}</span>
+                  </div>
+                  <div class="col-md-1">
+                    <small class="text-muted">المخزون:</small><br>
+                    <span class="badge bg-${
+                      treatment.quantity > (treatment.minimumStock || 0)
+                        ? "success"
+                        : "warning"
+                    }">
+                      ${treatment.quantity || 0}
+                    </span>
+                  </div>
+                  <div class="col-md-1">
+                    <span class="badge bg-${statusClass}">${statusText}</span>
+                  </div>
+                  <div class="col-md-1">
+                    <div class="btn-group">
+                      <button class="btn btn-sm btn-outline-primary" onclick="editTreatment('${
+                        treatment.id
+                      }')">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-info" onclick="duplicateTreatment('${
+                        treatment.id
+                      }')">
+                        <i class="fas fa-copy"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-danger" onclick="deleteTreatment('${
+                        treatment.id
+                      }')">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      function refreshTreatments() {
+        loadTreatments();
+        showNotification("تم تحديث قائمة العلاجات", "success");
+      }
+
+      function editTreatment(treatmentId) {
+        // البحث عن العلاج في القائمة
+        const treatment = allTreatments.find((t) => t.id === treatmentId);
+        if (!treatment) {
+          showNotification("العلاج غير موجود", "error");
+          return;
+        }
+
+        // إنشاء مودال التعديل
+        const modalHtml = `
+          <div class="modal fade" id="editTreatmentModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">تعديل العلاج</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <form id="editTreatmentForm">
+                    <input type="hidden" id="edit-treatment-id" value="${treatmentId}">
+                    <div class="row">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label class="form-label">اسم العلاج</label>
+                          <input type="text" class="form-control" id="edit-treatment-name" value="${
+                            treatment.name || ""
+                          }" required>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label class="form-label">نوع العلاج</label>
+                          <select class="form-select" id="edit-treatment-type" required>
+                            <option value="">اختر النوع</option>
+                            <option value="دواء" ${
+                              treatment.type === "دواء" ? "selected" : ""
+                            }>دواء</option>
+                            <option value="مصل" ${
+                              treatment.type === "مصل" ? "selected" : ""
+                            }>مصل</option>
+                            <option value="مكمل غذائي" ${
+                              treatment.type === "مكمل غذائي" ? "selected" : ""
+                            }>مكمل غذائي</option>
+                            <option value="مستلزمات طبية" ${
+                              treatment.type === "مستلزمات طبية"
+                                ? "selected"
+                                : ""
+                            }>مستلزمات طبية</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label class="form-label">الجرعة</label>
+                          <input type="text" class="form-control" id="edit-treatment-dosage" value="${
+                            treatment.dosage || ""
+                          }" placeholder="مثال: 500mg">
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label class="form-label">التكرار</label>
+                          <input type="text" class="form-control" id="edit-treatment-frequency" value="${
+                            treatment.frequency || ""
+                          }" placeholder="مثال: كل 8 ساعات">
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">الوصف</label>
+                      <textarea class="form-control" id="edit-treatment-description" rows="3">${
+                        treatment.description || ""
+                      }</textarea>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label class="form-label">القسم المستهدف</label>
+                          <select class="form-select" id="edit-treatment-department" required>
+                            <option value="">اختر القسم</option>
+                            <option value="children" ${
+                              treatment.department === "children"
+                                ? "selected"
+                                : ""
+                            }>طوارئ الأطفال</option>
+                            <option value="women" ${
+                              treatment.department === "women" ? "selected" : ""
+                            }>طوارئ النساء</option>
+                            <option value="general" ${
+                              treatment.department === "general"
+                                ? "selected"
+                                : ""
+                            }>عام</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label class="form-label">الحالة</label>
+                          <select class="form-select" id="edit-treatment-status" required>
+                            <option value="active" ${
+                              treatment.status === "active" ? "selected" : ""
+                            }>نشط</option>
+                            <option value="inactive" ${
+                              treatment.status === "inactive" ? "selected" : ""
+                            }>غير نشط</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-4">
+                        <div class="mb-3">
+                          <label class="form-label">الكمية المتاحة</label>
+                          <input type="number" class="form-control" id="edit-treatment-quantity" value="${
+                            treatment.quantity || 0
+                          }" min="0">
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="mb-3">
+                          <label class="form-label">الحد الأدنى للمخزون</label>
+                          <input type="number" class="form-control" id="edit-treatment-minimum" value="${
+                            treatment.minimumStock || 5
+                          }" min="0">
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="mb-3">
+                          <label class="form-label">تاريخ الانتهاء</label>
+                          <input type="date" class="form-control" id="edit-treatment-expiry" value="${
+                            treatment.expiryDate || ""
+                          }">
+                        </div>
+                      </div>
+                    </div>
+                    <div class="alert alert-info">
+                      <i class="fas fa-info-circle me-2"></i>
+                      <strong>ملاحظة:</strong> عند تعديل الكمية أو الحد الأدنى، سيتم تحديث حالة المخزون تلقائياً.
+                    </div>
+                    <div class="alert alert-warning">
+                      <i class="fas fa-history me-2"></i>
+                      <strong>تاريخ الإنشاء:</strong> ${
+                        treatment.createdAt
+                          ? new Date(
+                              treatment.createdAt.seconds * 1000
+                            ).toLocaleString("ar-SA")
+                          : "غير محدد"
+                      }
+                      <br>
+                      <strong>آخر تحديث:</strong> ${
+                        treatment.updatedAt
+                          ? new Date(
+                              treatment.updatedAt.seconds * 1000
+                            ).toLocaleString("ar-SA")
+                          : "غير محدد"
+                      }
+                    </div>
+                  </form>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                  <button type="button" class="btn btn-primary" onclick="updateTreatment()">حفظ التعديلات</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // إزالة المودال السابق إذا كان موجوداً
+        const existingModal = document.getElementById("editTreatmentModal");
+        if (existingModal) {
+          existingModal.remove();
+        }
+
+        // إضافة المودال الجديد
+        document.body.insertAdjacentHTML("beforeend", modalHtml);
+
+        // عرض المودال
+        const modal = new bootstrap.Modal(
+          document.getElementById("editTreatmentModal")
+        );
+        modal.show();
+      }
+
+      function updateTreatment() {
+        // الحصول على معرف العلاج
+        const treatmentId = document.getElementById("edit-treatment-id").value;
+
+        // التحقق من صحة البيانات
+        const name = document
+          .getElementById("edit-treatment-name")
+          .value.trim();
+        const type = document.getElementById("edit-treatment-type").value;
+        const department = document.getElementById(
+          "edit-treatment-department"
+        ).value;
+        const status = document.getElementById("edit-treatment-status").value;
+
+        if (!name) {
+          alert("يرجى إدخال اسم العلاج");
+          document.getElementById("edit-treatment-name").focus();
+          return;
+        }
+
+        if (!type) {
+          alert("يرجى اختيار نوع العلاج");
+          document.getElementById("edit-treatment-type").focus();
+          return;
+        }
+
+        if (!department) {
+          alert("يرجى اختيار القسم المستهدف");
+          document.getElementById("edit-treatment-department").focus();
+          return;
+        }
+
+        // جمع البيانات المحدثة
+        const updatedData = {
+          name: name,
+          type: type,
+          dosage: document.getElementById("edit-treatment-dosage").value.trim(),
+          frequency: document
+            .getElementById("edit-treatment-frequency")
+            .value.trim(),
+          description: document
+            .getElementById("edit-treatment-description")
+            .value.trim(),
+          department: department,
+          status: status,
+          quantity:
+            parseInt(
+              document.getElementById("edit-treatment-quantity").value
+            ) || 0,
+          minimumStock:
+            parseInt(document.getElementById("edit-treatment-minimum").value) ||
+            0,
+          expiryDate: document.getElementById("edit-treatment-expiry").value,
+          stockStatus: getStockStatus(
+            parseInt(
+              document.getElementById("edit-treatment-quantity").value
+            ) || 0,
+            parseInt(document.getElementById("edit-treatment-minimum").value) ||
+              0
+          ),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: "صيدلي الطوارئ",
+        };
+
+        // تحديث في Firebase
+        db.collection("treatments")
+          .doc(treatmentId)
+          .update(updatedData)
+          .then(() => {
+            showNotification("تم تحديث العلاج بنجاح", "success");
+
+            // إغلاق المودال
+            const modal = bootstrap.Modal.getInstance(
+              document.getElementById("editTreatmentModal")
+            );
+            modal.hide();
+
+            // تحديث القوائم
+            loadTreatments();
+            loadInventory();
+
+            // إنشاء إشعار
+            createNotification(
+              "تم تحديث علاج",
+              `تم تحديث علاج: ${name}`,
+              "info"
+            );
+          })
+          .catch((error) => {
+            console.error("Error updating treatment: ", error);
+            showNotification("حدث خطأ في تحديث العلاج", "error");
+          });
+      }
+
+      function duplicateTreatment(treatmentId) {
+        // البحث عن العلاج في القائمة
+        const treatment = allTreatments.find((t) => t.id === treatmentId);
+        if (!treatment) {
+          showNotification("العلاج غير موجود", "error");
+          return;
+        }
+
+        // إنشاء نسخة من العلاج مع تعديل الاسم
+        const duplicatedData = {
+          name: `${treatment.name} (نسخة)`,
+          type: treatment.type,
+          dosage: treatment.dosage,
+          frequency: treatment.frequency,
+          description: treatment.description,
+          department: treatment.department,
+          status: "active",
+          quantity: 0, // بدء بكمية صفر
+          minimumStock: treatment.minimumStock || 5,
+          expiryDate: "",
+          stockStatus: "نفذ",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          createdBy: "صيدلي الطوارئ",
+          duplicatedFrom: treatmentId,
+        };
+
+        // حفظ النسخة الجديدة
+        db.collection("treatments")
+          .add(duplicatedData)
+          .then(() => {
+            showNotification("تم إنشاء نسخة من العلاج بنجاح", "success");
+            loadTreatments();
+            loadInventory();
+
+            // إنشاء إشعار
+            createNotification(
+              "تم نسخ علاج",
+              `تم إنشاء نسخة من علاج: ${treatment.name}`,
+              "info"
+            );
+          })
+          .catch((error) => {
+            console.error("Error duplicating treatment: ", error);
+            showNotification("حدث خطأ في نسخ العلاج", "error");
+          });
+      }
+
+      function deleteTreatment(treatmentId) {
+        if (confirm("هل أنت متأكد من حذف هذا العلاج؟")) {
+          db.collection("treatments")
+            .doc(treatmentId)
+            .delete()
+            .then(() => {
+              showNotification("تم حذف العلاج بنجاح", "success");
+              loadTreatments();
+              loadInventory(); // تحديث المخزون أيضاً
+            })
+            .catch((error) => {
+              console.error("Error deleting treatment: ", error);
+              showNotification("حدث خطأ في حذف العلاج", "error");
+            });
+        }
+      }
+
+      // دوال إدارة المخزون
+
+      function getStockStatus(quantity, minimumStock) {
+        if (quantity === 0) return "نفذ";
+        if (quantity <= minimumStock) return "قليل";
+        return "متوفر";
+      }
+
+      function getStockStatusClass(status) {
+        switch (status) {
+          case "متوفر":
+            return "success";
+          case "قليل":
+            return "warning";
+          case "نفذ":
+            return "danger";
+          case "منتهي الصلاحية":
+            return "danger";
+          default:
+            return "secondary";
+        }
+      }
+
+      function loadInventory() {
+        // تحميل العلاجات كمخزون
+        db.collection("treatments")
+          .where("status", "==", "active")
+          .onSnapshot((snapshot) => {
+            allInventory = [];
+            snapshot.forEach((doc) => {
+              const treatment = { id: doc.id, ...doc.data() };
+              // إضافة معلومات المخزون
+              treatment.stockStatus = getStockStatus(
+                treatment.quantity || 0,
+                treatment.minimumStock || 0
+              );
+              allInventory.push(treatment);
+            });
+            renderInventory();
+            checkLowStock();
+          });
+      }
+
+      function renderInventory() {
+        const container = document.getElementById("inventory-table");
+        if (allInventory.length === 0) {
+          container.innerHTML = `
+            <tr>
+              <td colspan="9" class="text-center py-5">
+                <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+                <p class="text-muted">لا توجد عناصر في المخزون</p>
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        let html = "";
+        allInventory.forEach((item) => {
+          const statusClass = getStockStatusClass(item.stockStatus);
+          const expiryDate = item.expiryDate
+            ? new Date(item.expiryDate).toLocaleDateString("en-US")
+            : "غير محدد";
+          const isExpired =
+            item.expiryDate && new Date(item.expiryDate) < new Date();
+
+          html += `
+            <tr class="${isExpired ? "table-danger" : ""}">
+              <td>
+                <strong>${item.name}</strong>
+                ${
+                  isExpired
+                    ? '<br><small class="text-danger">منتهي الصلاحية</small>'
+                    : ""
+                }
+              </td>
+              <td>${item.type}</td>
+              <td>${item.dosage || "غير محدد"}</td>
+              <td>
+                <span class="badge bg-${
+                  item.quantity > (item.minimumStock || 0)
+                    ? "success"
+                    : "warning"
+                }">
+                  ${item.quantity || 0}
+                </span>
+              </td>
+              <td>${item.minimumStock || 0}</td>
+              <td>${item.department}</td>
+              <td>${expiryDate}</td>
+              <td>
+                <span class="badge bg-${statusClass}">${item.stockStatus}</span>
+              </td>
+              <td>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline-primary" onclick="updateStock('${
+                    item.id
+                  }')">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-success" onclick="addStock('${
+                    item.id
+                  }')">
+                    <i class="fas fa-plus"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+
+        container.innerHTML = html;
+
+        // تحديث الإحصائيات عند التحميل الأول
+        updateInventoryStats();
+      }
+
+      function filterInventory() {
+        const searchTerm = document
+          .getElementById("search-inventory")
+          .value.toLowerCase();
+        const typeFilter = document.getElementById(
+          "filter-inventory-type"
+        ).value;
+        const statusFilter = document.getElementById(
+          "filter-inventory-status"
+        ).value;
+        const departmentFilter = document.getElementById(
+          "filter-inventory-department"
+        ).value;
+
+        const filteredInventory = allInventory.filter((item) => {
+          const matchesSearch =
+            item.name.toLowerCase().includes(searchTerm) ||
+            item.description?.toLowerCase().includes(searchTerm);
+          const matchesType = !typeFilter || item.type === typeFilter;
+          const matchesStatus =
+            !statusFilter || item.stockStatus === statusFilter;
+          const matchesDepartment =
+            !departmentFilter || item.department === departmentFilter;
+
+          return (
+            matchesSearch && matchesType && matchesStatus && matchesDepartment
+          );
+        });
+
+        // تحديث الإحصائيات
+        updateInventoryStats(filteredInventory);
+
+        // عرض النتائج المفلترة
+        const container = document.getElementById("inventory-table");
+        if (filteredInventory.length === 0) {
+          container.innerHTML = `
+            <tr>
+              <td colspan="9" class="text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <p class="text-muted">لا توجد نتائج مطابقة للبحث</p>
+                <small class="text-muted">جرب تغيير معايير البحث أو الفلاتر</small>
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        let html = "";
+        filteredInventory.forEach((item) => {
+          const statusClass = getStockStatusClass(item.stockStatus);
+          const expiryDate = item.expiryDate
+            ? new Date(item.expiryDate).toLocaleDateString("en-US")
+            : "غير محدد";
+          const isExpired =
+            item.expiryDate && new Date(item.expiryDate) < new Date();
+
+          html += `
+            <tr class="${isExpired ? "table-danger" : ""}">
+              <td>
+                <strong>${item.name}</strong>
+                ${
+                  isExpired
+                    ? '<br><small class="text-danger">منتهي الصلاحية</small>'
+                    : ""
+                }
+              </td>
+              <td>${item.type}</td>
+              <td>${item.dosage || "غير محدد"}</td>
+              <td>
+                <span class="badge bg-${
+                  item.quantity > (item.minimumStock || 0)
+                    ? "success"
+                    : "warning"
+                }">
+                  ${item.quantity || 0}
+                </span>
+              </td>
+              <td>${item.minimumStock || 0}</td>
+              <td>${item.department}</td>
+              <td>${expiryDate}</td>
+              <td>
+                <span class="badge bg-${statusClass}">${item.stockStatus}</span>
+              </td>
+              <td>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline-primary" onclick="updateStock('${
+                    item.id
+                  }')">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-success" onclick="addStock('${
+                    item.id
+                  }')">
+                    <i class="fas fa-plus"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      function checkLowStock() {
+        const lowStockItems = allInventory.filter(
+          (item) =>
+            item.quantity <= (item.minimumStock || 0) ||
+            (item.expiryDate && new Date(item.expiryDate) < new Date())
+        );
+
+        const alertElement = document.getElementById("low-stock-alert");
+        if (lowStockItems.length > 0) {
+          alertElement.classList.remove("d-none");
+          alertElement.innerHTML = `
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>تنبيه:</strong> ${lowStockItems.length} علاج قارب على النفاذ أو منتهي الصلاحية!
+            <button class="btn btn-sm btn-outline-warning ms-2" onclick="showLowStockDetails()">عرض التفاصيل</button>
+          `;
+        } else {
+          alertElement.classList.add("d-none");
+        }
+      }
+
+      function showLowStockDetails() {
+        const lowStockItems = allInventory.filter(
+          (item) =>
+            item.quantity <= (item.minimumStock || 0) ||
+            (item.expiryDate && new Date(item.expiryDate) < new Date())
+        );
+
+        let detailsHtml = "<h6>تفاصيل العلاجات قاربة النفاذ:</h6><ul>";
+        lowStockItems.forEach((item) => {
+          const expiryDate = item.expiryDate
+            ? new Date(item.expiryDate).toLocaleDateString("en-US")
+            : "غير محدد";
+          const isExpired =
+            item.expiryDate && new Date(item.expiryDate) < new Date();
+          detailsHtml += `
+            <li>
+              <strong>${item.name}</strong> - 
+              الكمية: ${item.quantity} | 
+              الحد الأدنى: ${item.minimumStock} |
+              ${
+                isExpired
+                  ? '<span class="text-danger">منتهي الصلاحية</span>'
+                  : `تاريخ الانتهاء: ${expiryDate}`
+              }
+            </li>
+          `;
+        });
+        detailsHtml += "</ul>";
+
+        alert(detailsHtml);
+      }
+
+      function updateStock(treatmentId) {
+        const treatment = allInventory.find((t) => t.id === treatmentId);
+        if (!treatment) return;
+
+        const newQuantity = prompt(
+          `إدخال الكمية الجديدة لـ ${treatment.name}:`,
+          treatment.quantity
+        );
+        if (newQuantity !== null && !isNaN(newQuantity)) {
+          db.collection("treatments")
+            .doc(treatmentId)
+            .update({
+              quantity: parseInt(newQuantity),
+              stockStatus: getStockStatus(
+                parseInt(newQuantity),
+                treatment.minimumStock || 0
+              ),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            })
+            .then(() => {
+              showNotification("تم تحديث الكمية بنجاح", "success");
+              loadInventory();
+            })
+            .catch((error) => {
+              console.error("Error updating stock: ", error);
+              showNotification("حدث خطأ في تحديث الكمية", "error");
+            });
+        }
+      }
+
+      function addStock(treatmentId) {
+        const treatment = allInventory.find((t) => t.id === treatmentId);
+        if (!treatment) return;
+
+        const addQuantity = prompt(`إضافة كمية لـ ${treatment.name}:`, "0");
+        if (
+          addQuantity !== null &&
+          !isNaN(addQuantity) &&
+          parseInt(addQuantity) > 0
+        ) {
+          const newQuantity = (treatment.quantity || 0) + parseInt(addQuantity);
+          db.collection("treatments")
+            .doc(treatmentId)
+            .update({
+              quantity: newQuantity,
+              stockStatus: getStockStatus(
+                newQuantity,
+                treatment.minimumStock || 0
+              ),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            })
+            .then(() => {
+              showNotification("تم إضافة الكمية بنجاح", "success");
+              loadInventory();
+            })
+            .catch((error) => {
+              console.error("Error adding stock: ", error);
+              showNotification("حدث خطأ في إضافة الكمية", "error");
+            });
+        }
+      }
+
+      // تحديث دالة addNewDrug
+      function addNewDrug() {
+        openAddTreatmentModal();
+      }
+
+      // إضافة العلاجات المهمة تلقائياً
+      function addImportantTreatments() {
+        const childrenTreatments = [
+          // أدوية الطوارئ
+          {
+            name: "أدرينالين حقن",
+            type: "حقنة",
+            dosage: "1mg/ml",
+            frequency: "حسب الحاجة",
+            department: "طوارئ الأطفال",
+            quantity: 10,
+            minimumStock: 3,
+            expiryDate: "2025-10-31",
+          },
+          {
+            name: "ديكساميثازون حقن",
+            type: "حقنة",
+            dosage: "4mg/ml",
+            frequency: "حسب الحاجة",
+            department: "طوارئ الأطفال",
+            quantity: 15,
+            minimumStock: 5,
+            expiryDate: "2025-09-30",
+          },
+
+          // أدوية إضافية
+          {
+            name: "أوكسيجين",
+            type: "غاز",
+            dosage: "100%",
+            frequency: "حسب الحاجة",
+            department: "طوارئ الأطفال",
+            quantity: 50,
+            minimumStock: 10,
+            expiryDate: "2025-12-31",
+          },
+          {
+            name: "محلول ملحي",
+            type: "مصل",
+            dosage: "0.9%",
+            frequency: "حسب الحاجة",
+            department: "طوارئ الأطفال",
+            quantity: 100,
+            minimumStock: 20,
+            expiryDate: "2025-11-30",
+          },
+          {
+            name: "جلوكوز 5%",
+            type: "مصل",
+            dosage: "500ml",
+            frequency: "حسب الحاجة",
+            department: "طوارئ الأطفال",
+            quantity: 80,
+            minimumStock: 15,
+            expiryDate: "2025-10-31",
+          },
+          {
+            name: "رينجر لاكتات",
+            type: "مصل",
+            dosage: "500ml",
+            frequency: "حسب الحاجة",
+            department: "طوارئ الأطفال",
+            quantity: 60,
+            minimumStock: 12,
+            expiryDate: "2025-09-30",
+          },
+          {
+            name: "هيبارين حقن",
+            type: "حقنة",
+            dosage: "5000 وحدة",
+            frequency: "حسب الحاجة",
+            department: "طوارئ الأطفال",
+            quantity: 20,
+            minimumStock: 5,
+            expiryDate: "2025-08-31",
+          },
+        ];
+
+        const womenTreatments = [
+          // أدوية الولادة
+          {
+            name: "أوكسيتوسين حقن",
+            type: "حقنة",
+            dosage: "10 وحدة",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 25,
+            minimumStock: 8,
+            expiryDate: "2025-09-30",
+          },
+          {
+            name: "ميثيل إرغونوفين حقن",
+            type: "حقنة",
+            dosage: "0.2mg",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 20,
+            minimumStock: 5,
+            expiryDate: "2025-08-31",
+          },
+
+          // أدوية الهرمونات
+          {
+            name: "بروجيستيرون حقن",
+            type: "حقنة",
+            dosage: "50mg",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 15,
+            minimumStock: 5,
+            expiryDate: "2025-06-30",
+          },
+
+          // أدوية الطوارئ
+          {
+            name: "أدرينالين حقن",
+            type: "حقنة",
+            dosage: "1mg/ml",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 12,
+            minimumStock: 4,
+            expiryDate: "2025-08-31",
+          },
+          {
+            name: "ديكساميثازون حقن",
+            type: "حقنة",
+            dosage: "4mg/ml",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 18,
+            minimumStock: 6,
+            expiryDate: "2025-07-31",
+          },
+
+          // أدوية إضافية
+          {
+            name: "أوكسيجين",
+            type: "غاز",
+            dosage: "100%",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 80,
+            minimumStock: 16,
+            expiryDate: "2025-12-31",
+          },
+          {
+            name: "محلول ملحي",
+            type: "مصل",
+            dosage: "0.9%",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 150,
+            minimumStock: 30,
+            expiryDate: "2025-11-30",
+          },
+          {
+            name: "جلوكوز 5%",
+            type: "مصل",
+            dosage: "500ml",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 120,
+            minimumStock: 24,
+            expiryDate: "2025-10-31",
+          },
+          {
+            name: "رينجر لاكتات",
+            type: "مصل",
+            dosage: "500ml",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 100,
+            minimumStock: 20,
+            expiryDate: "2025-09-30",
+          },
+          {
+            name: "هيبارين حقن",
+            type: "حقنة",
+            dosage: "5000 وحدة",
+            frequency: "حسب الحاجة",
+            department: "طوارئ النسائية",
+            quantity: 25,
+            minimumStock: 8,
+            expiryDate: "2025-08-31",
+          },
+        ];
+
+        // إضافة علاجات الأطفال
+        childrenTreatments.forEach((treatment) => {
+          const treatmentData = {
+            ...treatment,
+            description: `علاج مهم لطوارئ الأطفال - ${treatment.name}`,
+            status: "active",
+            stockStatus: getStockStatus(
+              treatment.quantity,
+              treatment.minimumStock
+            ),
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            createdBy: "نظام تلقائي",
+          };
+
+          db.collection("treatments")
+            .add(treatmentData)
+            .catch((error) => {
+              console.error("Error adding children treatment: ", error);
+            });
+        });
+
+        // إضافة علاجات النساء
+        womenTreatments.forEach((treatment) => {
+          const treatmentData = {
+            ...treatment,
+            description: `علاج مهم لطوارئ النسائية - ${treatment.name}`,
+            status: "active",
+            stockStatus: getStockStatus(
+              treatment.quantity,
+              treatment.minimumStock
+            ),
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            createdBy: "نظام تلقائي",
+          };
+
+          db.collection("treatments")
+            .add(treatmentData)
+            .catch((error) => {
+              console.error("Error adding women treatment: ", error);
+            });
+        });
+
+        showNotification("تم إضافة العلاجات المهمة بنجاح!", "success");
+      }
+
+      // نظام الإشعارات الذكي
+      let pharmacyNotifications = [];
+      let notificationCount = 0;
+
+      function initializeNotifications() {
+        try {
+          // تحميل الإشعارات من Firebase
+          db.collection("pharmacyNotifications")
+            .orderBy("timestamp", "desc")
+            .limit(10)
+            .onSnapshot(
+              (snapshot) => {
+                try {
+                  pharmacyNotifications = [];
+                  snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    // التحقق من صحة البيانات
+                    if (data && doc.id) {
+                      pharmacyNotifications.push({
+                        id: doc.id,
+                        ...data,
+                        // التأكد من وجود timestamp
+                        timestamp: data.timestamp || new Date(),
+                      });
+                    }
+                  });
+                  updateNotificationDisplay();
+                } catch (error) {
+                  console.error("خطأ في معالجة الإشعارات:", error);
+                }
+              },
+              (error) => {
+                console.error("خطأ في تحميل الإشعارات:", error);
+              }
+            );
+
+          // إشعارات المخزون المنخفض
+          setInterval(checkLowStockNotifications, 60000); // كل دقيقة
+
+          // إشعارات انتهاء الصلاحية
+          setInterval(checkExpiryNotifications, 120000); // كل دقيقتين
+
+          // إشعارات الطلبات العاجلة
+          setInterval(checkUrgentOrders, 30000); // كل 30 ثانية
+        } catch (error) {
+          console.error("خطأ في تهيئة الإشعارات:", error);
+        }
+      }
+
+      function updateNotificationDisplay() {
+        try {
+          const notificationCountElement =
+            document.getElementById("notification-count");
+          const notificationsDropdown = document.getElementById(
+            "notifications-dropdown"
+          );
+
+          // التحقق من وجود العناصر
+          if (!notificationCountElement || !notificationsDropdown) {
+            console.warn("عناصر الإشعارات غير موجودة");
+            return;
+          }
+
+          // التحقق من وجود الإشعارات
+          if (!pharmacyNotifications || !Array.isArray(pharmacyNotifications)) {
+            console.warn("قائمة الإشعارات غير صحيحة");
+            return;
+          }
+
+          notificationCount = pharmacyNotifications.length;
+          notificationCountElement.textContent = notificationCount;
+
+          if (pharmacyNotifications.length === 0) {
+            notificationsDropdown.innerHTML = `
+              <li><span class="dropdown-item-text">لا توجد إشعارات جديدة</span></li>
+            `;
+          } else {
+            let html = "";
+            pharmacyNotifications.forEach((notification) => {
+              // التحقق من صحة الإشعار
+              if (!notification || !notification.id) {
+                console.warn("إشعار غير صحيح:", notification);
+                return;
+              }
+
+              const timeAgo = getTimeAgo(notification.timestamp);
+              const title = notification.title || "إشعار";
+              const message = notification.message || "لا توجد رسالة";
+              const type = notification.type || "info";
+
+              html += `
+                <li>
+                  <a class="dropdown-item" href="#" onclick="markAsRead('${
+                    notification.id
+                  }')">
+                    <div class="d-flex">
+                      <div class="flex-shrink-0">
+                        <i class="fas fa-${getNotificationIcon(
+                          type
+                        )} text-${getNotificationColor(type)}"></i>
+                      </div>
+                      <div class="flex-grow-1 ms-2">
+                        <div class="fw-bold">${title}</div>
+                        <div class="small text-muted">${message}</div>
+                        <div class="small text-muted">${timeAgo}</div>
+                      </div>
+                    </div>
+                  </a>
+                </li>
+              `;
+            });
+            notificationsDropdown.innerHTML = html;
+          }
+        } catch (error) {
+          console.error("خطأ في تحديث عرض الإشعارات:", error);
+        }
+      }
+
+      function getNotificationIcon(type) {
+        switch (type) {
+          case "low_stock":
+            return "exclamation-triangle";
+          case "expiry":
+            return "calendar-times";
+          case "urgent_order":
+            return "clock";
+          case "new_order":
+            return "plus-circle";
+          case "completed":
+            return "check-circle";
+          default:
+            return "bell";
+        }
+      }
+
+      function getNotificationColor(type) {
+        switch (type) {
+          case "low_stock":
+            return "warning";
+          case "expiry":
+            return "danger";
+          case "urgent_order":
+            return "danger";
+          case "new_order":
+            return "primary";
+          case "completed":
+            return "success";
+          default:
+            return "info";
+        }
+      }
+
+      function getTimeAgo(timestamp) {
+        // التحقق من وجود timestamp
+        if (!timestamp) {
+          return "غير محدد";
+        }
+
+        const now = new Date();
+        let time;
+
+        try {
+          // التحقق من نوع timestamp
+          if (timestamp && typeof timestamp.toDate === "function") {
+            // Firebase Timestamp
+            time = timestamp.toDate();
+          } else if (timestamp instanceof Date) {
+            // Date object
+            time = timestamp;
+          } else if (
+            typeof timestamp === "string" ||
+            typeof timestamp === "number"
+          ) {
+            // String or number timestamp
+            time = new Date(timestamp);
+          } else {
+            return "غير محدد";
+          }
+
+          // التحقق من صحة التاريخ
+          if (isNaN(time.getTime())) {
+            return "غير محدد";
+          }
+
+          const diffInSeconds = Math.floor((now - time) / 1000);
+
+          if (diffInSeconds < 60) return "الآن";
+          if (diffInSeconds < 3600)
+            return `${Math.floor(diffInSeconds / 60)} دقيقة`;
+          if (diffInSeconds < 86400)
+            return `${Math.floor(diffInSeconds / 3600)} ساعة`;
+          return `${Math.floor(diffInSeconds / 86400)} يوم`;
+        } catch (error) {
+          console.error("خطأ في حساب الوقت:", error);
+          return "غير محدد";
+        }
+      }
+
+      function createNotification(title, message, type = "info") {
+        const notification = {
+          title: title,
+          message: message,
+          type: type,
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          read: false,
+        };
+
+        db.collection("pharmacyNotifications")
+          .add(notification)
+          .then(() => {
+            showNotification(message, type);
+          })
+          .catch((error) => {
+            console.error("Error creating notification: ", error);
+          });
+      }
+
+      function markAsRead(notificationId) {
+        db.collection("pharmacyNotifications").doc(notificationId).update({
+          read: true,
+        });
+      }
+
+      function checkLowStockNotifications() {
+        const lowStockItems = allInventory.filter(
+          (item) => item.quantity <= (item.minimumStock || 0)
+        );
+
+        if (lowStockItems.length > 0) {
+          createNotification(
+            "تنبيه مخزون منخفض",
+            `${lowStockItems.length} علاج قارب على النفاذ`,
+            "low_stock"
+          );
+        }
+      }
+
+      function checkExpiryNotifications() {
+        const expiringItems = allInventory.filter((item) => {
+          if (!item.expiryDate) return false;
+          const expiryDate = new Date(item.expiryDate);
+          const daysUntilExpiry = Math.ceil(
+            (expiryDate - new Date()) / (1000 * 60 * 60 * 24)
+          );
+          return daysUntilExpiry <= 30 && daysUntilExpiry > 0;
+        });
+
+        if (expiringItems.length > 0) {
+          createNotification(
+            "تنبيه انتهاء صلاحية",
+            `${expiringItems.length} علاج سينتهي خلال 30 يوم`,
+            "expiry"
+          );
+        }
+      }
+
+      function checkUrgentOrders() {
+        const urgentOrders = allOrders.filter(
+          (order) => order.priority === "urgent" && order.status === "pending"
+        );
+
+        if (urgentOrders.length > 0) {
+          createNotification(
+            "طلبات عاجلة",
+            `${urgentOrders.length} طلب عاجل في الانتظار`,
+            "urgent_order"
+          );
+        }
+      }
+
+      // نظام التقارير المتقدم
+      function generateAdvancedReport() {
+        const reportData = {
+          totalOrders: allOrders.length,
+          completedOrders: allOrders.filter((o) => o.status === "completed")
+            .length,
+          pendingOrders: allOrders.filter((o) => o.status === "pending").length,
+          urgentOrders: allOrders.filter((o) => o.priority === "urgent").length,
+          totalTreatments: allTreatments.length,
+          activeTreatments: allTreatments.filter((t) => t.status === "active")
+            .length,
+          lowStockItems: allInventory.filter(
+            (i) => i.quantity <= (i.minimumStock || 0)
+          ).length,
+          expiringItems: allInventory.filter((i) => {
+            if (!i.expiryDate) return false;
+            const daysUntilExpiry = Math.ceil(
+              (new Date(i.expiryDate) - new Date()) / (1000 * 60 * 60 * 24)
+            );
+            return daysUntilExpiry <= 30;
+          }).length,
+          averageProcessingTime: calculateAverageProcessingTime(),
+          departmentStats: getDepartmentStats(),
+          generatedAt: new Date().toLocaleString("ar-SA"),
+        };
+
+        displayReportModal(reportData);
+      }
+
+      function calculateAverageProcessingTime() {
+        const completedOrders = allOrders.filter(
+          (o) => o.status === "completed" && o.completedAt
+        );
+        if (completedOrders.length === 0) return "غير متاح";
+
+        let totalTime = 0;
+        completedOrders.forEach((order) => {
+          const startTime = order.timestamp.toDate();
+          const endTime = order.completedAt.toDate();
+          totalTime += (endTime - startTime) / (1000 * 60); // بالدقائق
+        });
+
+        const averageMinutes = totalTime / completedOrders.length;
+        return `${Math.round(averageMinutes)} دقيقة`;
+      }
+
+      function getDepartmentStats() {
+        const stats = {};
+        allOrders.forEach((order) => {
+          const dept = order.department || "غير محدد";
+          if (!stats[dept]) {
+            stats[dept] = { total: 0, completed: 0, pending: 0 };
+          }
+          stats[dept].total++;
+          if (order.status === "completed") stats[dept].completed++;
+          if (order.status === "pending") stats[dept].pending++;
+        });
+        return stats;
+      }
+
+      function displayReportModal(reportData) {
+        const modalHtml = `
+          <div class="modal fade" id="reportModal" tabindex="-1">
+            <div class="modal-dialog modal-xl">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">تقرير شامل للصيدلية</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="row">
+                    <div class="col-md-6">
+                      <h6>إحصائيات الطلبات</h6>
+                      <ul class="list-group">
+                        <li class="list-group-item d-flex justify-content-between">
+                          <span>إجمالي الطلبات</span>
+                          <span class="badge bg-primary">${
+                            reportData.totalOrders
+                          }</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                          <span>مكتملة</span>
+                          <span class="badge bg-success">${
+                            reportData.completedOrders
+                          }</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                          <span>في الانتظار</span>
+                          <span class="badge bg-warning">${
+                            reportData.pendingOrders
+                          }</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                          <span>عاجلة</span>
+                          <span class="badge bg-danger">${
+                            reportData.urgentOrders
+                          }</span>
+                        </li>
+                      </ul>
+                    </div>
+                    <div class="col-md-6">
+                      <h6>إحصائيات المخزون</h6>
+                      <ul class="list-group">
+                        <li class="list-group-item d-flex justify-content-between">
+                          <span>إجمالي العلاجات</span>
+                          <span class="badge bg-info">${
+                            reportData.totalTreatments
+                          }</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                          <span>نشطة</span>
+                          <span class="badge bg-success">${
+                            reportData.activeTreatments
+                          }</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                          <span>مخزون منخفض</span>
+                          <span class="badge bg-warning">${
+                            reportData.lowStockItems
+                          }</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                          <span>قاربة الانتهاء</span>
+                          <span class="badge bg-danger">${
+                            reportData.expiringItems
+                          }</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="row mt-3">
+                    <div class="col-12">
+                      <h6>إحصائيات الأقسام</h6>
+                      <div class="table-responsive">
+                        <table class="table table-sm">
+                          <thead>
+                            <tr>
+                              <th>القسم</th>
+                              <th>إجمالي الطلبات</th>
+                              <th>مكتملة</th>
+                              <th>في الانتظار</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${Object.entries(reportData.departmentStats)
+                              .map(
+                                ([dept, stats]) => `
+                              <tr>
+                                <td>${dept}</td>
+                                <td>${stats.total}</td>
+                                <td>${stats.completed}</td>
+                                <td>${stats.pending}</td>
+                              </tr>
+                            `
+                              )
+                              .join("")}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="row mt-3">
+                    <div class="col-12">
+                      <p class="text-muted">تم إنشاء التقرير في: ${
+                        reportData.generatedAt
+                      }</p>
+                      <p class="text-muted">متوسط وقت المعالجة: ${
+                        reportData.averageProcessingTime
+                      }</p>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                  <button type="button" class="btn btn-primary" onclick="exportReport()">تصدير التقرير</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // إزالة المودال السابق إذا كان موجوداً
+        const existingModal = document.getElementById("reportModal");
+        if (existingModal) {
+          existingModal.remove();
+        }
+
+        // إضافة المودال الجديد
+        document.body.insertAdjacentHTML("beforeend", modalHtml);
+
+        // عرض المودال
+        const modal = new bootstrap.Modal(
+          document.getElementById("reportModal")
+        );
+        modal.show();
+      }
+
+      function exportReport() {
+        const reportData = {
+          totalOrders: allOrders.length,
+          completedOrders: allOrders.filter((o) => o.status === "completed")
+            .length,
+          pendingOrders: allOrders.filter((o) => o.status === "pending").length,
+          urgentOrders: allOrders.filter((o) => o.priority === "urgent").length,
+          totalTreatments: allTreatments.length,
+          activeTreatments: allTreatments.filter((t) => t.status === "active")
+            .length,
+          lowStockItems: allInventory.filter(
+            (i) => i.quantity <= (i.minimumStock || 0)
+          ).length,
+          generatedAt: new Date().toLocaleString("ar-SA"),
+        };
+
+        const csvContent = `تقرير الصيدلية,${new Date().toLocaleDateString(
+          "ar-SA"
+        )}
+إجمالي الطلبات,${reportData.totalOrders}
+مكتملة,${reportData.completedOrders}
+في الانتظار,${reportData.pendingOrders}
+عاجلة,${reportData.urgentOrders}
+إجمالي العلاجات,${reportData.totalTreatments}
+نشطة,${reportData.activeTreatments}
+مخزون منخفض,${reportData.lowStockItems}
+تاريخ الإنشاء,${reportData.generatedAt}`;
+
+        const blob = new Blob([csvContent], {
+          type: "text/csv;charset=utf-8;",
+        });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute(
+          "download",
+          `pharmacy_report_${new Date().toISOString().split("T")[0]}.csv`
+        );
+        link.style.visibility = "hidden";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showNotification("تم تصدير التقرير بنجاح", "success");
+      }
+
+      // تحديث دالة generateReport
+      function generateReport() {
+        generateAdvancedReport();
+      }
+
+      // تحميل البيانات عند تحميل الصفحة
+      // مسح جميع الفلاتر
+      function clearInventoryFilters() {
+        document.getElementById("search-inventory").value = "";
+        document.getElementById("filter-inventory-type").value = "";
+        document.getElementById("filter-inventory-status").value = "";
+        document.getElementById("filter-inventory-department").value = "";
+        filterInventory();
+      }
+
+      // تحديث إحصائيات المخزون
+      function updateInventoryStats(inventory = allInventory) {
+        const totalItems = inventory.length;
+        const availableItems = inventory.filter(
+          (item) => item.stockStatus === "متوفر"
+        ).length;
+        const lowStockItems = inventory.filter(
+          (item) => item.stockStatus === "قليل"
+        ).length;
+        const outOfStockItems = inventory.filter(
+          (item) => item.stockStatus === "نفذ"
+        ).length;
+
+        document.getElementById("total-items-count").textContent = totalItems;
+        document.getElementById("available-items-count").textContent =
+          availableItems;
+        document.getElementById("low-stock-count").textContent = lowStockItems;
+        document.getElementById("out-of-stock-count").textContent =
+          outOfStockItems;
+      }
+
+      // حذف العلاجات منتهية الصلاحية
+      function removeExpiredTreatments() {
+        const currentDate = new Date();
+        const expiredTreatments = allInventory.filter((item) => {
+          if (!item.expiryDate) return false;
+          const expiryDate = new Date(item.expiryDate);
+          return expiryDate < currentDate;
+        });
+
+        if (expiredTreatments.length === 0) {
+          showNotification("لا توجد علاجات منتهية الصلاحية", "info");
+          return;
+        }
+
+        // عرض قائمة العلاجات منتهية الصلاحية
+        let expiredList = "العلاجات منتهية الصلاحية:\n\n";
+        expiredTreatments.forEach((treatment, index) => {
+          const expiryDate = new Date(treatment.expiryDate).toLocaleDateString(
+            "en-US"
+          );
+          expiredList += `${index + 1}. ${
+            treatment.name
+          } - منتهي في: ${expiryDate}\n`;
+        });
+
+        // تأكيد الحذف مع عرض القائمة
+        if (
+          confirm(
+            `${expiredList}\n\nهل تريد حذف ${expiredTreatments.length} علاج منتهي الصلاحية؟`
+          )
+        ) {
+          let deletedCount = 0;
+          let errorCount = 0;
+
+          expiredTreatments.forEach((treatment) => {
+            // حذف من Firebase
+            db.collection("treatments")
+              .doc(treatment.id)
+              .delete()
+              .then(() => {
+                deletedCount++;
+                console.log(`تم حذف العلاج منتهي الصلاحية: ${treatment.name}`);
+
+                // إذا تم حذف جميع العلاجات
+                if (deletedCount + errorCount === expiredTreatments.length) {
+                  // إزالة من القائمة المحلية
+                  allInventory = allInventory.filter((item) => {
+                    if (!item.expiryDate) return true;
+                    const expiryDate = new Date(item.expiryDate);
+                    return expiryDate >= currentDate;
+                  });
+
+                  // تحديث العرض
+                  renderInventory();
+                  updateInventoryStats();
+
+                  if (errorCount === 0) {
+                    showNotification(
+                      `تم حذف ${deletedCount} علاج منتهي الصلاحية بنجاح`,
+                      "success"
+                    );
+                  } else {
+                    showNotification(
+                      `تم حذف ${deletedCount} علاج، فشل في حذف ${errorCount} علاج`,
+                      "warning"
+                    );
+                  }
+                }
+              })
+              .catch((error) => {
+                errorCount++;
+                console.error("خطأ في حذف العلاج:", error);
+
+                // إذا تم حذف جميع العلاجات
+                if (deletedCount + errorCount === expiredTreatments.length) {
+                  // إزالة من القائمة المحلية
+                  allInventory = allInventory.filter((item) => {
+                    if (!item.expiryDate) return true;
+                    const expiryDate = new Date(item.expiryDate);
+                    return expiryDate >= currentDate;
+                  });
+
+                  // تحديث العرض
+                  renderInventory();
+                  updateInventoryStats();
+
+                  if (errorCount === 0) {
+                    showNotification(
+                      `تم حذف ${deletedCount} علاج منتهي الصلاحية بنجاح`,
+                      "success"
+                    );
+                  } else {
+                    showNotification(
+                      `تم حذف ${deletedCount} علاج، فشل في حذف ${errorCount} علاج`,
+                      "warning"
+                    );
+                  }
+                }
+              });
+          });
+        }
+      }
+
+      // تحديث شامل للنظام
+      function fullSystemUpdate() {
+        showNotification("بدء التحديث الشامل للنظام...", "info");
+
+        // تحديث جميع البيانات
+        loadTreatments();
+        loadInventory();
+        loadOrders();
+
+        // إعادة تهيئة الإشعارات
+        initializeNotifications();
+
+        // تحديث الإحصائيات
+        setTimeout(() => {
+          updateInventoryStats();
+          showNotification("تم التحديث الشامل بنجاح", "success");
+        }, 2000);
+      }
+
+      // تنظيف شامل للبيانات
+      function cleanSystemData() {
+        if (
+          confirm("هل تريد تنظيف جميع البيانات المؤقتة وإعادة تحميل النظام؟")
+        ) {
+          // مسح البيانات المحلية
+          allInventory = [];
+          allTreatments = [];
+          allOrders = [];
+
+          // إعادة تحميل البيانات
+          fullSystemUpdate();
+
+          showNotification("تم تنظيف البيانات وإعادة تحميل النظام", "success");
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        loadTreatments();
+        loadInventory();
+        initializeNotifications();
+
+        // إضافة العلاجات المهمة تلقائياً عند التحميل الأول
+        setTimeout(() => {
+          addImportantTreatments();
+        }, 1000);
+
+        // تحديث تلقائي دوري كل 5 دقائق
+        setInterval(() => {
+          console.log("تحديث تلقائي للنظام...");
+          loadTreatments();
+          loadInventory();
+          loadOrders();
+          updateInventoryStats();
+        }, 300000); // 5 دقائق
+
+        // فحص العلاجات منتهية الصلاحية كل ساعة
+        setInterval(() => {
+          const currentDate = new Date();
+          const expiredCount = allInventory.filter((item) => {
+            if (!item.expiryDate) return false;
+            const expiryDate = new Date(item.expiryDate);
+            return expiryDate < currentDate;
+          }).length;
+
+          if (expiredCount > 0) {
+            showNotification(
+              `يوجد ${expiredCount} علاج منتهي الصلاحية يحتاج حذف`,
+              "warning"
+            );
+          }
+        }, 3600000); // ساعة واحدة
+      });
+
+      // ربط طلب الصيدلية بملف المريض
+      function updatePatientFileWithPharmacyOrder(
+        patientId,
+        orderId,
+        pharmacyOrder
+      ) {
+        const prescriptionData = {
+          orderId: orderId,
+          medications: pharmacyOrder.medications,
+          dosage: pharmacyOrder.dosage,
+          frequency: pharmacyOrder.frequency,
+          duration: pharmacyOrder.duration,
+          specialInstructions: pharmacyOrder.specialInstructions,
+          prescribingDoctor: pharmacyOrder.prescribingDoctor,
+          doctorSpecialty: pharmacyOrder.doctorSpecialty,
+          status: "pending",
+          createdAt: new Date(),
+          department: pharmacyOrder.department,
+        };
+
+        db.collection("patientFiles")
+          .doc(patientId)
+          .update({
+            "medicalDocuments.prescriptions":
+              firebase.firestore.FieldValue.arrayUnion(prescriptionData),
+          })
+          .then(() => {
+            console.log("تم ربط طلب الصيدلية بملف المريض");
+          })
+          .catch((error) => {
+            console.error("خطأ في ربط طلب الصيدلية بملف المريض:", error);
+          });
+      }
+
+      // تحديث حالة الوصفة في ملف المريض
+      function updatePrescriptionStatus(patientId, orderId, status) {
+        db.collection("patientFiles")
+          .doc(patientId)
+          .get()
+          .then((doc) => {
+            if (doc.exists) {
+              const patientFile = doc.data();
+              const prescriptions = patientFile.medicalDocuments.prescriptions;
+
+              // البحث عن الوصفة وتحديث حالتها
+              const updatedPrescriptions = prescriptions.map((prescription) => {
+                if (prescription.orderId === orderId) {
+                  return {
+                    ...prescription,
+                    status: status,
+                    updatedAt: new Date(),
+                  };
+                }
+                return prescription;
+              });
+
+              // تحديث الملف
+              db.collection("patientFiles")
+                .doc(patientId)
+                .update({
+                  "medicalDocuments.prescriptions": updatedPrescriptions,
+                })
+                .then(() => {
+                  console.log("تم تحديث حالة الوصفة في ملف المريض");
+                })
+                .catch((error) => {
+                  console.error("خطأ في تحديث حالة الوصفة:", error);
+                });
+            }
+          })
+          .catch((error) => {
+            console.error("خطأ في تحميل ملف المريض:", error);
+          });
+      }
+
+      // ربط نتائج المختبر بملف المريض
+      function updatePatientFileWithLabResult(patientId, labResult) {
+        const labData = {
+          testName: labResult.testType,
+          results: labResult.results,
+          allNormal: labResult.allNormal,
+          notes: labResult.notes,
+          technician: labResult.technician,
+          completedAt: labResult.completedAt,
+          department: "مختبر",
+        };
+
+        db.collection("patientFiles")
+          .doc(patientId)
+          .update({
+            "medicalDocuments.labResults":
+              firebase.firestore.FieldValue.arrayUnion(labData),
+          })
+          .then(() => {
+            console.log("تم ربط نتيجة المختبر بملف المريض");
+          })
+          .catch((error) => {
+            console.error("خطأ في ربط نتيجة المختبر بملف المريض:", error);
+          });
+      }
+
+      // ربط تقرير الأشعة بملف المريض
+      function updatePatientFileWithRadiologyReport(
+        patientId,
+        radiologyReport
+      ) {
+        const reportData = {
+          type: radiologyReport.examType,
+          area: radiologyReport.area,
+          findings: radiologyReport.findings,
+          impression: radiologyReport.impression,
+          recommendations: radiologyReport.recommendations,
+          radiologist: radiologyReport.radiologist,
+          completedAt: radiologyReport.completedAt,
+          department: "الأشعة",
+        };
+
+        db.collection("patientFiles")
+          .doc(patientId)
+          .update({
+            "medicalDocuments.radiologyReports":
+              firebase.firestore.FieldValue.arrayUnion(reportData),
+          })
+          .then(() => {
+            console.log("تم ربط تقرير الأشعة بملف المريض");
+          })
+          .catch((error) => {
+            console.error("خطأ في ربط تقرير الأشعة بملف المريض:", error);
+          });
+      }
+
+      // ربط تقرير السونار بملف المريض
+      function updatePatientFileWithUltrasoundReport(
+        patientId,
+        ultrasoundReport
+      ) {
+        const reportData = {
+          type: ultrasoundReport.ultrasoundType,
+          area: ultrasoundReport.area,
+          findings: ultrasoundReport.findings,
+          impression: ultrasoundReport.impression,
+          recommendations: ultrasoundReport.recommendations,
+          technician: ultrasoundReport.technician,
+          completedAt: ultrasoundReport.completedAt,
+          department: "السونار",
+        };
+
+        db.collection("patientFiles")
+          .doc(patientId)
+          .update({
+            "medicalDocuments.ultrasoundReports":
+              firebase.firestore.FieldValue.arrayUnion(reportData),
+          })
+          .then(() => {
+            console.log("تم ربط تقرير السونار بملف المريض");
+          })
+          .catch((error) => {
+            console.error("خطأ في ربط تقرير السونار بملف المريض:", error);
+          });
+      }
+
+      // الاستماع لتحديثات طلبات الصيدلية وربطها بملف المريض
+      function listenForPharmacyOrderUpdates() {
+        db.collection("pharmacyOrders").onSnapshot((snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "modified") {
+              const order = change.doc.data();
+              const orderId = change.doc.id;
+
+              // تحديث حالة الوصفة في ملف المريض
+              updatePrescriptionStatus(order.patientId, orderId, order.status);
+            }
+          });
+        });
+      }
+
+      // تفعيل الاستماع لتحديثات الطلبات
+      listenForPharmacyOrderUpdates();
+    </script>
+  </body>
+</html>

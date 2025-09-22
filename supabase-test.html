@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار تكامل Supabase</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .test-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .test-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0;
+            padding: 20px;
+        }
+        .test-body {
+            padding: 20px;
+        }
+        .btn-test {
+            margin: 5px;
+            border-radius: 25px;
+        }
+        .result-box {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success {
+            color: #28a745;
+        }
+        .error {
+            color: #dc3545;
+        }
+        .info {
+            color: #17a2b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="card test-card">
+                    <div class="test-header">
+                        <h2 class="mb-0">
+                            <i class="fas fa-database me-2"></i>
+                            اختبار تكامل Supabase مع نظام إدارة المستشفى
+                        </h2>
+                        <p class="mb-0 mt-2">تأكد من تحديث المفتاح العام في ملف supabase-integration.js</p>
+                    </div>
+                    <div class="test-body">
+                        <!-- إعدادات الاتصال -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="supabase-url" class="form-label">رابط Supabase:</label>
+                                    <input type="text" class="form-control" id="supabase-url" 
+                                           value="https://qfyzwdbeeadsyuojmtgu.supabase.co" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="supabase-key" class="form-label">المفتاح العام:</label>
+                                    <input type="text" class="form-control" id="supabase-key" 
+                                           placeholder="أدخل المفتاح العام من Supabase">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- أزرار الاختبار -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5><i class="fas fa-users me-2"></i>اختبار إدارة المرضى</h5>
+                                <button class="btn btn-primary btn-test" onclick="testAddPatient()">
+                                    <i class="fas fa-plus me-1"></i>إضافة مريض تجريبي
+                                </button>
+                                <button class="btn btn-info btn-test" onclick="testGetAllPatients()">
+                                    <i class="fas fa-list me-1"></i>جلب جميع المرضى
+                                </button>
+                                <button class="btn btn-success btn-test" onclick="testUpdatePatient()">
+                                    <i class="fas fa-edit me-1"></i>تحديث مريض
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <h5><i class="fas fa-flask me-2"></i>اختبار طلبات المختبر</h5>
+                                <button class="btn btn-warning btn-test" onclick="testSendLabRequest()">
+                                    <i class="fas fa-paper-plane me-1"></i>إرسال طلب مختبر
+                                </button>
+                                <button class="btn btn-secondary btn-test" onclick="testGetPendingLabRequests()">
+                                    <i class="fas fa-clock me-1"></i>الطلبات المعلقة
+                                </button>
+                                <button class="btn btn-dark btn-test" onclick="testSaveLabResult()">
+                                    <i class="fas fa-save me-1"></i>حفظ نتيجة مختبر
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <h5><i class="fas fa-pills me-2"></i>اختبار الصيدلية</h5>
+                                <button class="btn btn-danger btn-test" onclick="testSendPharmacyOrder()">
+                                    <i class="fas fa-shopping-cart me-1"></i>طلب صيدلية
+                                </button>
+                                <button class="btn btn-primary btn-test" onclick="testGetPharmacyOrders()">
+                                    <i class="fas fa-list me-1"></i>طلبات الصيدلية
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <h5><i class="fas fa-bell me-2"></i>اختبار الإشعارات</h5>
+                                <button class="btn btn-info btn-test" onclick="testAddNotification()">
+                                    <i class="fas fa-plus me-1"></i>إضافة إشعار
+                                </button>
+                                <button class="btn btn-success btn-test" onclick="testGetNotifications()">
+                                    <i class="fas fa-bell me-1"></i>جلب الإشعارات
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- نتائج الاختبار -->
+                        <div class="result-box" id="test-results">
+                            <h6><i class="fas fa-terminal me-2"></i>نتائج الاختبار:</h6>
+                            <div id="results-content">
+                                <p class="text-muted">انقر على أي زر لبدء الاختبار...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تحميل مكتبة Supabase -->
+    <script type="module">
+        // تحميل ملف التكامل
+        import './supabase-integration.js';
+        
+        // متغيرات عامة
+        let testPatientId = null;
+        let testLabRequestId = null;
+        
+        // دالة لعرض النتائج
+        function displayResult(message, type = 'info') {
+            const resultsContent = document.getElementById('results-content');
+            const timestamp = new Date().toLocaleTimeString('ar-SA');
+            const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+            
+            resultsContent.innerHTML += `
+                <div class="mb-2">
+                    <small class="text-muted">[${timestamp}]</small>
+                    <span class="${type}">${icon} ${message}</span>
+                </div>
+            `;
+            
+            // التمرير إلى الأسفل
+            resultsContent.scrollTop = resultsContent.scrollHeight;
+        }
+        
+        // دالة لاختبار إضافة مريض
+        window.testAddPatient = async function() {
+            displayResult('بدء اختبار إضافة مريض...', 'info');
+            
+            try {
+                const patientData = {
+                    name: "مريض تجريبي " + Date.now(),
+                    gender: "male",
+                    dateOfBirth: "2010-01-01",
+                    mobile: "0790000000",
+                    address: "عمان، الأردن",
+                    nationalId: "1234567890",
+                    age: 14,
+                    temperature: 37.5,
+                    weight: 45,
+                    bloodPressure: "120/80",
+                    pulse: 80,
+                    oxygenSaturation: 98,
+                    symptoms: "حمى، صداع",
+                    chronicDiseases: "لا توجد",
+                    previousSurgeries: "لا توجد",
+                    department: "children",
+                    priority: "medium",
+                    status: "waiting"
+                };
+                
+                const result = await window.SupabaseAPI.addPatient(patientData);
+                if (result) {
+                    testPatientId = result.id;
+                    displayResult(`تم إضافة المريض بنجاح! المعرف: ${result.id}`, 'success');
+                } else {
+                    displayResult('فشل في إضافة المريض', 'error');
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار جلب جميع المرضى
+        window.testGetAllPatients = async function() {
+            displayResult('بدء اختبار جلب جميع المرضى...', 'info');
+            
+            try {
+                const patients = await window.SupabaseAPI.getAllPatients();
+                displayResult(`تم جلب ${patients.length} مريض بنجاح`, 'success');
+                
+                if (patients.length > 0) {
+                    patients.slice(0, 3).forEach(patient => {
+                        displayResult(`- ${patient.full_name} (${patient.department})`, 'info');
+                    });
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار تحديث مريض
+        window.testUpdatePatient = async function() {
+            if (!testPatientId) {
+                displayResult('يرجى إضافة مريض أولاً', 'error');
+                return;
+            }
+            
+            displayResult('بدء اختبار تحديث المريض...', 'info');
+            
+            try {
+                const updateData = {
+                    temperature: 36.8,
+                    status: "in-treatment"
+                };
+                
+                const result = await window.SupabaseAPI.updatePatient(testPatientId, updateData);
+                if (result) {
+                    displayResult('تم تحديث المريض بنجاح!', 'success');
+                } else {
+                    displayResult('فشل في تحديث المريض', 'error');
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار إرسال طلب مختبر
+        window.testSendLabRequest = async function() {
+            if (!testPatientId) {
+                displayResult('يرجى إضافة مريض أولاً', 'error');
+                return;
+            }
+            
+            displayResult('بدء اختبار إرسال طلب مختبر...', 'info');
+            
+            try {
+                const labRequestData = {
+                    patientId: testPatientId,
+                    patientName: "مريض تجريبي",
+                    patientAge: 14,
+                    patientGender: "male",
+                    testType: "صورة دم كاملة",
+                    urgency: "normal",
+                    priority: "medium",
+                    notes: "فحص روتيني",
+                    requestedBy: "د. سارة أحمد",
+                    department: "طوارئ الأطفال"
+                };
+                
+                const result = await window.SupabaseAPI.sendLabRequest(labRequestData);
+                if (result) {
+                    testLabRequestId = result.id;
+                    displayResult(`تم إرسال طلب المختبر بنجاح! المعرف: ${result.id}`, 'success');
+                } else {
+                    displayResult('فشل في إرسال طلب المختبر', 'error');
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار جلب الطلبات المعلقة
+        window.testGetPendingLabRequests = async function() {
+            displayResult('بدء اختبار جلب الطلبات المعلقة...', 'info');
+            
+            try {
+                const requests = await window.SupabaseAPI.getPendingLabRequests();
+                displayResult(`تم جلب ${requests.length} طلب معلق`, 'success');
+                
+                if (requests.length > 0) {
+                    requests.slice(0, 3).forEach(request => {
+                        displayResult(`- ${request.patient_name}: ${request.test_type}`, 'info');
+                    });
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار حفظ نتيجة مختبر
+        window.testSaveLabResult = async function() {
+            if (!testLabRequestId) {
+                displayResult('يرجى إرسال طلب مختبر أولاً', 'error');
+                return;
+            }
+            
+            displayResult('بدء اختبار حفظ نتيجة مختبر...', 'info');
+            
+            try {
+                const labResultData = {
+                    labRequestId: testLabRequestId,
+                    patientId: testPatientId,
+                    patientName: "مريض تجريبي",
+                    testType: "صورة دم كاملة",
+                    results: {
+                        Hemoglobin: 13.5,
+                        WBC: 6000,
+                        RBC: 4.5,
+                        Platelets: 250000
+                    },
+                    allNormal: true,
+                    technician: "فني المختبر"
+                };
+                
+                const result = await window.SupabaseAPI.saveLabResult(labResultData);
+                if (result) {
+                    displayResult('تم حفظ نتيجة المختبر بنجاح!', 'success');
+                } else {
+                    displayResult('فشل في حفظ نتيجة المختبر', 'error');
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار إرسال طلب صيدلية
+        window.testSendPharmacyOrder = async function() {
+            if (!testPatientId) {
+                displayResult('يرجى إضافة مريض أولاً', 'error');
+                return;
+            }
+            
+            displayResult('بدء اختبار إرسال طلب صيدلية...', 'info');
+            
+            try {
+                const pharmacyOrderData = {
+                    patientId: testPatientId,
+                    patientName: "مريض تجريبي",
+                    patientAge: 14,
+                    patientGender: "male",
+                    department: "طوارئ الأطفال",
+                    medications: [
+                        { name: "باراسيتامول", dosage: "500mg", frequency: "كل 6 ساعات" },
+                        { name: "أموكسيسيلين", dosage: "1g", frequency: "كل 8 ساعات" }
+                    ],
+                    priority: "medium",
+                    requestedBy: "د. سارة أحمد",
+                    doctorSpecialty: "طوارئ",
+                    doctorId: "1234567890",
+                    specialInstructions: "تناول مع الطعام"
+                };
+                
+                const result = await window.SupabaseAPI.sendPharmacyOrder(pharmacyOrderData);
+                if (result) {
+                    displayResult(`تم إرسال طلب الصيدلية بنجاح! المعرف: ${result.id}`, 'success');
+                } else {
+                    displayResult('فشل في إرسال طلب الصيدلية', 'error');
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار جلب طلبات الصيدلية
+        window.testGetPharmacyOrders = async function() {
+            displayResult('بدء اختبار جلب طلبات الصيدلية...', 'info');
+            
+            try {
+                const orders = await window.SupabaseAPI.getAllPharmacyOrders();
+                displayResult(`تم جلب ${orders.length} طلب صيدلية`, 'success');
+                
+                if (orders.length > 0) {
+                    orders.slice(0, 3).forEach(order => {
+                        displayResult(`- ${order.patient_name}: ${order.medications.length} دواء`, 'info');
+                    });
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار إضافة إشعار
+        window.testAddNotification = async function() {
+            displayResult('بدء اختبار إضافة إشعار...', 'info');
+            
+            try {
+                const notificationData = {
+                    title: "إشعار تجريبي",
+                    message: "هذا إشعار تجريبي لاختبار النظام",
+                    type: "info",
+                    department: "طوارئ الأطفال",
+                    patientId: testPatientId,
+                    relatedId: testLabRequestId,
+                    relatedType: "lab_request"
+                };
+                
+                const result = await window.SupabaseAPI.addNotification(notificationData);
+                if (result) {
+                    displayResult(`تم إضافة الإشعار بنجاح! المعرف: ${result.id}`, 'success');
+                } else {
+                    displayResult('فشل في إضافة الإشعار', 'error');
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // دالة لاختبار جلب الإشعارات
+        window.testGetNotifications = async function() {
+            displayResult('بدء اختبار جلب الإشعارات...', 'info');
+            
+            try {
+                const notifications = await window.SupabaseAPI.getNotifications();
+                displayResult(`تم جلب ${notifications.length} إشعار`, 'success');
+                
+                if (notifications.length > 0) {
+                    notifications.slice(0, 3).forEach(notification => {
+                        displayResult(`- ${notification.title}: ${notification.message}`, 'info');
+                    });
+                }
+            } catch (error) {
+                displayResult(`خطأ: ${error.message}`, 'error');
+            }
+        };
+        
+        // تحديث المفتاح العام عند تغييره
+        document.getElementById('supabase-key').addEventListener('change', function() {
+            const newKey = this.value;
+            if (newKey && newKey !== 'YOUR_ANON_PUBLIC_KEY') {
+                // تحديث المفتاح في Supabase client
+                if (window.SupabaseAPI && window.SupabaseAPI.supabase) {
+                    window.SupabaseAPI.supabase = window.SupabaseAPI.supabase.setAuth(newKey);
+                }
+                displayResult('تم تحديث المفتاح العام', 'success');
+            }
+        });
+        
+        // عرض رسالة الترحيب
+        displayResult('تم تحميل نظام اختبار Supabase بنجاح!', 'success');
+        displayResult('تأكد من تحديث المفتاح العام في الحقل أعلاه', 'info');
+    </script>
+</body>
+</html>

@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>طوارئ النساء</title>
+
+    <!-- Bootstrap 5 -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <!-- Supabase Integration -->
+    <script type="module" src="supabase-integration.js"></script>
+
+    <style>
+      :root {
+        --primary-color: #ff6b6b;
+        --secondary-color: #4ecdc4;
+        --accent-color: #ffe66d;
+        --women-blue: #74b9ff;
+        --women-green: #55a3ff;
+        --women-pink: #fd79a8;
+        --women-orange: #fdcb6e;
+      }
+
+      body {
+        font-family: "Tajawal", sans-serif;
+        background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+        min-height: 100vh;
+      }
+
+      .navbar {
+        background: linear-gradient(
+          135deg,
+          var(--women-blue) 0%,
+          var(--women-green) 100%
+        );
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+
+      .card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+      }
+
+      .card:hover {
+        transform: translateY(-5px);
+      }
+
+      .women-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+        border-left: 5px solid var(--women-blue);
+      }
+
+      .stats-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f1f3f4 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+      }
+
+      .stats-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 2rem;
+        color: white;
+      }
+
+      .btn-women {
+        background: linear-gradient(
+          135deg,
+          var(--women-blue) 0%,
+          var(--women-green) 100%
+        );
+        border: none;
+        color: white;
+        border-radius: 15px;
+        padding: 0.75rem 1.5rem;
+        transition: all 0.3s ease;
+      }
+
+      .btn-women:hover {
+        background: linear-gradient(
+          135deg,
+          var(--women-green) 0%,
+          var(--women-blue) 100%
+        );
+        transform: translateY(-2px);
+        color: white;
+      }
+
+      .patient-card {
+        border-radius: 15px;
+        border-left: 4px solid var(--women-blue);
+        transition: all 0.3s ease;
+      }
+
+      .patient-card:hover {
+        border-left-color: var(--women-pink);
+        box-shadow: 0 10px 30px rgba(116, 185, 255, 0.2);
+      }
+
+      .age-badge {
+        background: linear-gradient(
+          135deg,
+          var(--women-orange) 0%,
+          var(--accent-color) 100%
+        );
+        color: #333;
+        font-weight: bold;
+        border-radius: 20px;
+        padding: 0.3rem 0.8rem;
+      }
+
+      .priority-badge {
+        border-radius: 20px;
+        padding: 0.4rem 1rem;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- شريط التنقل -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="#">
+          <i class="fas fa-female me-2"></i>
+          طوارئ النساء
+        </a>
+
+        <div class="d-flex align-items-center">
+          <div class="text-white me-4">
+            <i class="fas fa-clock me-2"></i>
+            <span id="current-time"></span>
+            <br />
+            <small id="current-date"></small>
+          </div>
+
+          <button class="btn btn-outline-light" onclick="openMainSystem()">
+            <i class="fas fa-home me-2"></i>النظام الرئيسي
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+      <!-- الإحصائيات -->
+      <div class="row mb-4">
+        <div class="col-md-3">
+          <div class="stats-card">
+            <div
+              class="stats-icon"
+              style="
+                background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+              "
+            >
+              <i class="fas fa-baby"></i>
+            </div>
+            <h3 class="mb-0" id="total-children">0</h3>
+            <p class="text-muted mb-0">إجمالي الأطفال</p>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card">
+            <div
+              class="stats-icon"
+              style="
+                background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+              "
+            >
+              <i class="fas fa-clock"></i>
+            </div>
+            <h3 class="mb-0" id="waiting-children">0</h3>
+            <p class="text-muted mb-0">في الانتظار</p>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card">
+            <div
+              class="stats-icon"
+              style="
+                background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+              "
+            >
+              <i class="fas fa-thermometer-half"></i>
+            </div>
+            <h3 class="mb-0" id="fever-children">0</h3>
+            <p class="text-muted mb-0">يعانون من الحمى</p>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card">
+            <div
+              class="stats-icon"
+              style="
+                background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+              "
+            >
+              <i class="fas fa-check-circle"></i>
+            </div>
+            <h3 class="mb-0" id="treated-children">0</h3>
+            <p class="text-muted mb-0">تمت المعالجة</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- التبويبات الرئيسية -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header bg-white">
+              <ul
+                class="nav nav-tabs card-header-tabs"
+                id="childrenTabs"
+                role="tablist"
+              >
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link active"
+                    id="patients-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#patients"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="fas fa-list me-2"></i>قائمة الأطفال
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="add-patient-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#add-patient"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="fas fa-plus me-2"></i>إضافة طفل
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="medical-requests-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#medical-requests"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="fas fa-stethoscope me-2"></i>الفحوصات الطبية
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div class="card-body">
+              <div class="tab-content" id="childrenTabContent">
+                <!-- تبويب قائمة الأطفال -->
+                <div
+                  class="tab-pane fade show active"
+                  id="patients"
+                  role="tabpanel"
+                >
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-4"
+                  >
+                    <h4><i class="fas fa-baby me-2"></i>الأطفال في الطوارئ</h4>
+                    <button
+                      class="btn btn-children"
+                      onclick="refreshPatients()"
+                    >
+                      <i class="fas fa-sync-alt me-1"></i>تحديث
+                    </button>
+                  </div>
+
+                  <div id="patients-container">
+                    <div class="text-center py-5">
+                      <div
+                        class="spinner-border text-primary"
+                        role="status"
+                      ></div>
+                      <p class="text-muted mt-3">
+                        جاري تحميل بيانات الأطفال...
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب إضافة طفل -->
+                <div class="tab-pane fade" id="add-patient" role="tabpanel">
+                  <div class="card women-card">
+                    <div class="card-header">
+                      <h5>
+                        <i class="fas fa-female me-2"></i>إضافة مريضة جديدة
+                      </h5>
+                    </div>
+                    <div class="card-body">
+                      <form id="addChildForm">
+                        <div class="row">
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label">اسم المريضة</label>
+                              <input
+                                type="text"
+                                class="form-control"
+                                id="childName"
+                                required
+                              />
+                            </div>
+                          </div>
+                          <div class="col-md-3">
+                            <div class="mb-3">
+                              <label class="form-label">العمر (سنوات)</label>
+                              <input
+                                type="number"
+                                class="form-control"
+                                id="childAge"
+                                min="0"
+                                max="18"
+                                required
+                              />
+                            </div>
+                          </div>
+                          <div class="col-md-3">
+                            <div class="mb-3">
+                              <label class="form-label">الجنس</label>
+                              <select
+                                class="form-select"
+                                id="childGender"
+                                required
+                              >
+                                <option value="">اختر</option>
+                                <option value="ذكر">ذكر</option>
+                                <option value="أنثى">أنثى</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="row">
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label">اسم ولي الأمر</label>
+                              <input
+                                type="text"
+                                class="form-control"
+                                id="guardianName"
+                                required
+                              />
+                            </div>
+                          </div>
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label"
+                                >رقم هاتف ولي الأمر</label
+                              >
+                              <input
+                                type="tel"
+                                class="form-control"
+                                id="guardianPhone"
+                                required
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="row">
+                          <div class="col-md-4">
+                            <div class="mb-3">
+                              <label class="form-label"
+                                >درجة الحرارة (°م)</label
+                              >
+                              <input
+                                type="number"
+                                class="form-control"
+                                id="childTemperature"
+                                step="0.1"
+                                min="35"
+                                max="45"
+                              />
+                            </div>
+                          </div>
+                          <div class="col-md-4">
+                            <div class="mb-3">
+                              <label class="form-label">الوزن (كيلو)</label>
+                              <input
+                                type="number"
+                                class="form-control"
+                                id="childWeight"
+                                step="0.1"
+                              />
+                            </div>
+                          </div>
+                          <div class="col-md-4">
+                            <div class="mb-3">
+                              <label class="form-label">الأولوية</label>
+                              <select
+                                class="form-select"
+                                id="childPriority"
+                                required
+                              >
+                                <option value="low">منخفض</option>
+                                <option value="normal" selected>عادي</option>
+                                <option value="high">عالي</option>
+                                <option value="urgent">عاجل</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="mb-3">
+                          <label class="form-label">الأعراض</label>
+                          <textarea
+                            class="form-control"
+                            id="childSymptoms"
+                            rows="3"
+                            placeholder="اكتب الأعراض التي يعاني منها الطفل..."
+                          ></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                          <label class="form-label">الحساسية (إن وجدت)</label>
+                          <textarea
+                            class="form-control"
+                            id="childAllergies"
+                            rows="2"
+                            placeholder="اكتب أي حساسية يعاني منها الطفل..."
+                          ></textarea>
+                        </div>
+
+                        <!-- حقول جديدة للمعلومات الطبية -->
+                        <div class="row">
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label">ضغط الدم</label>
+                              <input
+                                type="text"
+                                class="form-control"
+                                id="childBloodPressure"
+                                placeholder="مثال: 120/80"
+                              />
+                            </div>
+                          </div>
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label"
+                                >النبض (نبضة/دقيقة)</label
+                              >
+                              <input
+                                type="number"
+                                class="form-control"
+                                id="childPulse"
+                                min="40"
+                                max="200"
+                                placeholder="مثال: 80"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="row">
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label"
+                                >تشبع الأكسجين (%)</label
+                              >
+                              <input
+                                type="number"
+                                class="form-control"
+                                id="childOxygenSaturation"
+                                min="70"
+                                max="100"
+                                placeholder="مثال: 98"
+                              />
+                            </div>
+                          </div>
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label">الطول (سم)</label>
+                              <input
+                                type="number"
+                                class="form-control"
+                                id="childHeight"
+                                step="0.1"
+                                placeholder="مثال: 120"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="row">
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label"
+                                >الأمراض المزمنة (إن وجدت)</label
+                              >
+                              <textarea
+                                class="form-control"
+                                id="childChronicDiseases"
+                                rows="2"
+                                placeholder="اكتب أي أمراض مزمنة يعاني منها الطفل..."
+                              ></textarea>
+                            </div>
+                          </div>
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label"
+                                >العمليات السابقة (إن وجدت)</label
+                              >
+                              <textarea
+                                class="form-control"
+                                id="childPreviousSurgeries"
+                                rows="2"
+                                placeholder="اكتب أي عمليات جراحية سابقة..."
+                              ></textarea>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="row">
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label"
+                                >هل سبق دخول المستشفى؟</label
+                              >
+                              <select
+                                class="form-select"
+                                id="childPreviousHospitalization"
+                              >
+                                <option value="no">لا</option>
+                                <option value="yes">نعم</option>
+                              </select>
+                            </div>
+                          </div>
+                          <div class="col-md-6">
+                            <div
+                              class="mb-3"
+                              id="hospitalizationDetails"
+                              style="display: none"
+                            >
+                              <label class="form-label"
+                                >تفاصيل الدخول السابق</label
+                              >
+                              <textarea
+                                class="form-control"
+                                id="childHospitalizationDetails"
+                                rows="2"
+                                placeholder="اكتب تفاصيل الدخول السابق للمستشفى..."
+                              ></textarea>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="row">
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label"
+                                >رقم الهوية الوطنية</label
+                              >
+                              <input
+                                type="text"
+                                class="form-control"
+                                id="childNationalId"
+                                placeholder="رقم الهوية الوطنية"
+                              />
+                            </div>
+                          </div>
+                          <div class="col-md-6">
+                            <div class="mb-3">
+                              <label class="form-label">العنوان</label>
+                              <textarea
+                                class="form-control"
+                                id="childAddress"
+                                rows="2"
+                                placeholder="اكتب عنوان السكن..."
+                              ></textarea>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-women btn-lg">
+                          <i class="fas fa-save me-2"></i>حفظ بيانات المريضة
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب الفحوصات الطبية -->
+                <div
+                  class="tab-pane fade"
+                  id="medical-requests"
+                  role="tabpanel"
+                >
+                  <div class="card women-card">
+                    <div class="card-header">
+                      <h5>
+                        <i class="fas fa-stethoscope me-2"></i>طلب فحوصات طبية
+                        للأطفال
+                      </h5>
+                    </div>
+                    <div class="card-body">
+                      <!-- اختيار الطفل -->
+                      <div class="row mb-4">
+                        <div class="col-md-6">
+                          <label class="form-label">اختر المريضة</label>
+                          <select
+                            class="form-select"
+                            id="selectedChildForRequests"
+                            onchange="loadChildInfo()"
+                          >
+                            <option value="">اختر المريضة...</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <!-- معلومات المريضة المختارة -->
+                      <div
+                        id="childInfoDisplay"
+                        class="mb-4"
+                        style="display: none"
+                      >
+                        <div class="card bg-light">
+                          <div class="card-body">
+                            <h6>
+                              <i class="fas fa-info-circle me-2"></i>معلومات
+                              المريضة
+                            </h6>
+                            <div id="childInfoContent"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- نماذج الطلبات -->
+                      <div class="row">
+                        <!-- طلب تحليل مختبر -->
+                        <div class="col-md-4">
+                          <div class="card h-100">
+                            <div class="card-header bg-primary text-white">
+                              <h6 class="mb-0">
+                                <i class="fas fa-flask me-2"></i>تحليل مختبر
+                              </h6>
+                            </div>
+                            <div class="card-body">
+                              <form id="labRequestFormChildren">
+                                <div class="mb-3">
+                                  <label class="form-label">نوع التحليل</label>
+                                  <select
+                                    class="form-select"
+                                    id="labTestTypeChildren"
+                                    required
+                                  >
+                                    <option value="">اختر نوع التحليل</option>
+                                    <option value="صورة دم كاملة">
+                                      صورة دم كاملة
+                                    </option>
+                                    <option value="تحليل بول">تحليل بول</option>
+                                    <option value="تحليل براز">
+                                      تحليل براز
+                                    </option>
+                                    <option value="مزرعة">مزرعة</option>
+                                    <option value="فيتامين د">فيتامين د</option>
+                                    <option value="وظائف كلى">وظائف كلى</option>
+                                    <option value="أخرى">أخرى</option>
+                                  </select>
+                                </div>
+                                <div class="mb-3">
+                                  <label class="form-label">ملاحظات</label>
+                                  <textarea
+                                    class="form-control"
+                                    id="labNotesChildren"
+                                    rows="2"
+                                  ></textarea>
+                                </div>
+                                <button
+                                  type="submit"
+                                  class="btn btn-primary btn-custom w-100"
+                                >
+                                  <i class="fas fa-paper-plane me-1"></i>إرسال
+                                  طلب التحليل
+                                </button>
+                              </form>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- طلب أدوية -->
+                        <div class="col-md-4">
+                          <div class="card h-100">
+                            <div class="card-header bg-success text-white">
+                              <h6 class="mb-0">
+                                <i class="fas fa-pills me-2"></i>طلب أدوية
+                              </h6>
+                            </div>
+                            <div class="card-body">
+                              <form id="medicineRequestFormChildren">
+                                <div class="mb-3">
+                                  <label class="form-label">نوع الدواء</label>
+                                  <select
+                                    class="form-select"
+                                    id="medicineTypeChildren"
+                                    required
+                                  >
+                                    <option value="">اختر نوع الدواء</option>
+                                    <option value="مسكن للأطفال">
+                                      مسكن للأطفال
+                                    </option>
+                                    <option value="خافض حرارة">
+                                      خافض حرارة
+                                    </option>
+                                    <option value="مضاد حيوي">مضاد حيوي</option>
+                                    <option value="فيتامينات">فيتامينات</option>
+                                    <option value="شراب كحة">شراب كحة</option>
+                                    <option value="مرهم">مرهم</option>
+                                    <option value="أخرى">أخرى</option>
+                                  </select>
+                                </div>
+                                <div class="row">
+                                  <div class="col-md-6">
+                                    <div class="mb-3">
+                                      <label class="form-label">الجرعة</label>
+                                      <input
+                                        type="text"
+                                        class="form-control"
+                                        id="dosageChildren"
+                                        placeholder="مثال: 5 مل"
+                                      />
+                                    </div>
+                                  </div>
+                                  <div class="col-md-6">
+                                    <div class="mb-3">
+                                      <label class="form-label">التكرار</label>
+                                      <input
+                                        type="text"
+                                        class="form-control"
+                                        id="frequencyChildren"
+                                        placeholder="مثال: كل 6 ساعات"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="mb-3">
+                                  <label class="form-label">الأولوية</label>
+                                  <select
+                                    class="form-select"
+                                    id="medicinePriorityChildren"
+                                  >
+                                    <option value="normal">عادي</option>
+                                    <option value="high">عالي</option>
+                                    <option value="urgent">عاجل</option>
+                                  </select>
+                                </div>
+                                <button
+                                  type="submit"
+                                  class="btn btn-success btn-custom w-100"
+                                >
+                                  <i class="fas fa-paper-plane me-1"></i>إرسال
+                                  طلب الدواء
+                                </button>
+                              </form>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- طلب أشعة -->
+                        <div class="col-md-4">
+                          <div class="card h-100">
+                            <div class="card-header bg-warning text-white">
+                              <h6 class="mb-0">
+                                <i class="fas fa-x-ray me-2"></i>طلب أشعة
+                              </h6>
+                            </div>
+                            <div class="card-body">
+                              <form id="xrayRequestFormChildren">
+                                <div class="mb-3">
+                                  <label class="form-label">نوع الأشعة</label>
+                                  <select
+                                    class="form-select"
+                                    id="xrayTypeChildren"
+                                    required
+                                  >
+                                    <option value="">اختر نوع الأشعة</option>
+                                    <option value="أشعة صدر">أشعة صدر</option>
+                                    <option value="أشعة بطن">أشعة بطن</option>
+                                    <option value="أشعة عظام">أشعة عظام</option>
+                                    <option value="أشعة رأس">أشعة رأس</option>
+                                    <option value="سونار">سونار</option>
+                                    <option value="أخرى">أخرى</option>
+                                  </select>
+                                </div>
+                                <div class="mb-3">
+                                  <label class="form-label">ملاحظات</label>
+                                  <textarea
+                                    class="form-control"
+                                    id="xrayNotesChildren"
+                                    rows="2"
+                                  ></textarea>
+                                </div>
+                                <button
+                                  type="submit"
+                                  class="btn btn-warning btn-custom w-100"
+                                >
+                                  <i class="fas fa-paper-plane me-1"></i>إرسال
+                                  طلب الأشعة
+                                </button>
+                              </form>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      // إعداد Firebase
+      const firebaseConfig = {
+        apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+        authDomain: "salam-17ac4.firebaseapp.com",
+        projectId: "salam-17ac4",
+        storageBucket: "salam-17ac4.firebasestorage.app",
+        messagingSenderId: "265100802087",
+        appId: "1:265100802087:web:8249484dee40b241bdb602",
+      };
+
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+      
+      // متغيرات Supabase
+      let supabaseClient = null;
+      let useSupabase = false;
+      
+      // تهيئة Supabase
+      async function initializeSupabase() {
+        try {
+          if (window.SupabaseAPI) {
+            supabaseClient = window.SupabaseAPI;
+            console.log('✅ تم تحميل Supabase API في طوارئ الأطفال');
+            
+            // اختبار الاتصال
+            const testResult = await supabaseClient.getPatientsByDepartment('children');
+            if (testResult !== null) {
+              useSupabase = true;
+              console.log('✅ تم تفعيل Supabase في طوارئ الأطفال - تم العثور على', testResult.length, 'مريض');
+            }
+          }
+        } catch (error) {
+          console.error('❌ خطأ في تهيئة Supabase في طوارئ الأطفال:', error);
+          useSupabase = false;
+        }
+      }
+      
+      // تهيئة Supabase عند تحميل الصفحة
+      setTimeout(initializeSupabase, 1000);
+
+      // متغيرات عامة
+      let childrenPatients = [];
+      let selectedChildForRequests = null;
+
+      // تحديث الوقت والتاريخ
+      function updateDateTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("ar-SA", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        const dateStr = now.toLocaleDateString("en-US", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+
+        document.getElementById("current-time").textContent = timeStr;
+        document.getElementById("current-date").textContent = dateStr;
+      }
+
+      // تحميل الأطفال
+      function loadChildrenPatients() {
+        db.collection("patients")
+          .where("department", "==", "women")
+          .orderBy("admissionTime", "desc")
+          .onSnapshot((snapshot) => {
+            childrenPatients = [];
+            snapshot.forEach((doc) => {
+              const patient = doc.data();
+              patient.id = doc.id;
+              childrenPatients.push(patient);
+            });
+
+            updateChildrenStats();
+            renderChildrenPatients();
+            refreshChildrenDropdown();
+          });
+      }
+
+      // تحديث الإحصائيات
+      function updateChildrenStats() {
+        const total = childrenPatients.length;
+        const waiting = childrenPatients.filter(
+          (p) => p.status === "waiting"
+        ).length;
+        const fever = childrenPatients.filter(
+          (p) => p.temperature && p.temperature > 37.5
+        ).length;
+        const treated = childrenPatients.filter(
+          (p) => p.status === "treated"
+        ).length;
+
+        document.getElementById("total-children").textContent = total;
+        document.getElementById("waiting-children").textContent = waiting;
+        document.getElementById("fever-children").textContent = fever;
+        document.getElementById("treated-children").textContent = treated;
+      }
+
+      // عرض الأطفال
+      function renderChildrenPatients() {
+        const container = document.getElementById("patients-container");
+
+        if (childrenPatients.length === 0) {
+          container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-female fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">لا توجد مريضات في الطوارئ حالياً</p>
+                    </div>
+                `;
+          return;
+        }
+
+        let html = "";
+        childrenPatients.forEach((child) => {
+          const admissionTime = child.admissionTime
+            ? new Date(child.admissionTime.toDate()).toLocaleString("ar-SA")
+            : "غير محدد";
+
+          const ageGroup = getAgeGroup(child.age);
+          const priorityClass = getPriorityClass(child.priority);
+          const statusClass = getStatusClass(child.status);
+
+          html += `
+                    <div class="patient-card card mb-3">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            <i class="fas fa-female fa-2x text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">${child.name}</h6>
+                                            <span class="age-badge">${
+                                              child.age
+                                            } ${ageGroup}</span>
+                                            <br>
+                                            <small class="text-muted">${
+                                              child.gender
+                                            }</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div>
+                                        <h6 class="mb-1">ولي الأمر:</h6>
+                                        <p class="mb-0">${
+                                          child.guardianName || "غير محدد"
+                                        }</p>
+                                        <small class="text-muted">${
+                                          child.guardianPhone || ""
+                                        }</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="text-center">
+                                        <span class="badge bg-${priorityClass} mb-1">${getPriorityText(
+            child.priority
+          )}</span>
+                                        <br>
+                                        <span class="badge bg-${statusClass}">${getStatusText(
+            child.status
+          )}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div>
+                                        ${
+                                          child.temperature
+                                            ? `<p class="mb-1"><i class="fas fa-thermometer-half me-1"></i>${child.temperature}°</p>`
+                                            : ""
+                                        }
+                                        ${
+                                          child.weight
+                                            ? `<p class="mb-1"><i class="fas fa-weight me-1"></i>${child.weight} كيلو</p>`
+                                            : ""
+                                        }
+                                        ${
+                                          child.bloodPressure
+                                            ? `<p class="mb-1"><i class="fas fa-heartbeat me-1"></i>${child.bloodPressure}</p>`
+                                            : ""
+                                        }
+                                        ${
+                                          child.pulse
+                                            ? `<p class="mb-1"><i class="fas fa-pulse me-1"></i>${child.pulse} نبضة</p>`
+                                            : ""
+                                        }
+                                        <small class="text-muted">${admissionTime}</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="d-flex flex-column gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="viewChildDetails('${
+                                          child.id
+                                        }')">
+                                            <i class="fas fa-eye"></i> عرض
+                                        </button>
+                                        <button class="btn btn-sm btn-women" onclick="addMedicalRequests('${
+                                          child.id
+                                        }')">
+                                            <i class="fas fa-stethoscope"></i> فحص
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      // إظهار/إخفاء تفاصيل الدخول السابق
+      document
+        .getElementById("childPreviousHospitalization")
+        .addEventListener("change", function () {
+          const detailsDiv = document.getElementById("hospitalizationDetails");
+          if (this.value === "yes") {
+            detailsDiv.style.display = "block";
+          } else {
+            detailsDiv.style.display = "none";
+            document.getElementById("childHospitalizationDetails").value = "";
+          }
+        });
+
+      // إضافة طفل جديد
+      document
+        .getElementById("addChildForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const childData = {
+            name: document.getElementById("childName").value,
+            age: document.getElementById("childAge").value,
+            gender: document.getElementById("childGender").value,
+            guardianName: document.getElementById("guardianName").value,
+            guardianPhone: document.getElementById("guardianPhone").value,
+            temperature:
+              document.getElementById("childTemperature").value || null,
+            weight: document.getElementById("childWeight").value || null,
+            priority: document.getElementById("childPriority").value,
+            symptoms: document.getElementById("childSymptoms").value,
+            allergies: document.getElementById("childAllergies").value,
+
+            // الحقول الجديدة
+            bloodPressure:
+              document.getElementById("childBloodPressure").value || null,
+            pulse: document.getElementById("childPulse").value || null,
+            oxygenSaturation:
+              document.getElementById("childOxygenSaturation").value || null,
+            height: document.getElementById("childHeight").value || null,
+            chronicDiseases:
+              document.getElementById("childChronicDiseases").value || null,
+            previousSurgeries:
+              document.getElementById("childPreviousSurgeries").value || null,
+            previousHospitalization: document.getElementById(
+              "childPreviousHospitalization"
+            ).value,
+            hospitalizationDetails:
+              document.getElementById("childHospitalizationDetails").value ||
+              null,
+            nationalId:
+              document.getElementById("childNationalId").value || null,
+            address: document.getElementById("childAddress").value || null,
+
+            department: "women",
+            status: "waiting",
+            admissionTime: firebase.firestore.FieldValue.serverTimestamp(),
+          };
+
+          db.collection("patients")
+            .add(childData)
+            .then(() => {
+              alert("تم إضافة المريضة بنجاح");
+              document.getElementById("addChildForm").reset();
+              // الانتقال لتبويب القائمة
+              const patientsTab = new bootstrap.Tab(
+                document.getElementById("patients-tab")
+              );
+              patientsTab.show();
+            })
+            .catch((error) => {
+              console.error("Error adding patient: ", error);
+              alert("حدث خطأ أثناء إضافة المريضة");
+            });
+        });
+
+      // تحديث قائمة المريضات في الطلبات
+      function refreshChildrenDropdown() {
+        const select = document.getElementById("selectedChildForRequests");
+        select.innerHTML = '<option value="">اختر المريضة...</option>';
+
+        childrenPatients.forEach((child) => {
+          const option = document.createElement("option");
+          option.value = child.id;
+          option.textContent = `${child.name} - ${child.age} سنة`;
+          select.appendChild(option);
+        });
+      }
+
+      // تحميل معلومات الطفل المختار
+      function loadChildInfo() {
+        const childId = document.getElementById(
+          "selectedChildForRequests"
+        ).value;
+        const child = childrenPatients.find((p) => p.id === childId);
+
+        if (child) {
+          selectedChildForRequests = child;
+          document.getElementById("childInfoDisplay").style.display = "block";
+          document.getElementById("childInfoContent").innerHTML = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>الاسم:</strong> ${child.name}</p>
+                            <p><strong>العمر:</strong> ${child.age} سنة</p>
+                            <p><strong>الجنس:</strong> ${child.gender}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>ولي الأمر:</strong> ${
+                              child.guardianName
+                            }</p>
+                            <p><strong>الهاتف:</strong> ${
+                              child.guardianPhone
+                            }</p>
+                            ${
+                              child.temperature
+                                ? `<p><strong>درجة الحرارة:</strong> ${child.temperature}°</p>`
+                                : ""
+                            }
+                        </div>
+                    </div>
+                    ${
+                      child.symptoms
+                        ? `<p><strong>الأعراض:</strong> ${child.symptoms}</p>`
+                        : ""
+                    }
+                    ${
+                      child.allergies
+                        ? `<p><strong>الحساسية:</strong> ${child.allergies}</p>`
+                        : ""
+                    }
+                `;
+        } else {
+          selectedChildForRequests = null;
+          document.getElementById("childInfoDisplay").style.display = "none";
+        }
+      }
+
+      // معالجات الطلبات الطبية
+      document
+        .getElementById("labRequestFormChildren")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          if (!selectedChildForRequests) {
+            alert("يرجى اختيار الطفل أولاً");
+            return;
+          }
+
+          const labRequest = {
+            patientId: selectedChildForRequests.id,
+            patientName: selectedChildForRequests.name,
+            patientAge: selectedChildForRequests.age,
+            testType: document.getElementById("labTestTypeChildren").value,
+            notes: document.getElementById("labNotesChildren").value,
+            requestingDepartment: "طوارئ النساء",
+            priority: selectedChildForRequests.priority || "normal",
+            status: "pending",
+            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          };
+
+          db.collection("labRequests")
+            .add(labRequest)
+            .then(() => {
+              alert("تم إرسال طلب التحليل بنجاح");
+              document.getElementById("labRequestFormChildren").reset();
+            })
+            .catch((error) => {
+              console.error("Error sending lab request: ", error);
+              alert("حدث خطأ أثناء إرسال طلب التحليل");
+            });
+        });
+
+      document
+        .getElementById("medicineRequestFormChildren")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          if (!selectedChildForRequests) {
+            alert("يرجى اختيار الطفل أولاً");
+            return;
+          }
+
+          const medicineRequest = {
+            patientId: selectedChildForRequests.id,
+            patientName: selectedChildForRequests.name,
+            patientAge: selectedChildForRequests.age,
+            treatmentType: document.getElementById("medicineTypeChildren")
+              .value,
+            medications: document.getElementById("medicineTypeChildren").value,
+            dosage: document.getElementById("dosageChildren").value,
+            frequency: document.getElementById("frequencyChildren").value,
+            prescribingDoctor: "د. طوارئ النساء",
+            doctorSpecialty: "طب النساء",
+            priority: document.getElementById("medicinePriorityChildren").value,
+            status: "pending",
+            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+            department: "women",
+          };
+
+          db.collection("pharmacyOrders")
+            .add(medicineRequest)
+            .then(() => {
+              alert("تم إرسال طلب الأدوية للصيدلية بنجاح");
+              document.getElementById("medicineRequestFormChildren").reset();
+            })
+            .catch((error) => {
+              console.error("Error sending medicine request: ", error);
+              alert("حدث خطأ أثناء إرسال طلب الأدوية");
+            });
+        });
+
+      document
+        .getElementById("xrayRequestFormChildren")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          if (!selectedChildForRequests) {
+            alert("يرجى اختيار الطفل أولاً");
+            return;
+          }
+
+          const xrayRequest = {
+            patientId: selectedChildForRequests.id,
+            patientName: selectedChildForRequests.name,
+            patientAge: selectedChildForRequests.age,
+            xrayType: document.getElementById("xrayTypeChildren").value,
+            notes: document.getElementById("xrayNotesChildren").value,
+            requestingDepartment: "طوارئ النساء",
+            priority: selectedChildForRequests.priority || "normal",
+            status: "pending",
+            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          };
+
+          db.collection("xrayRequests")
+            .add(xrayRequest)
+            .then(() => {
+              alert("تم إرسال طلب الأشعة بنجاح");
+              document.getElementById("xrayRequestFormChildren").reset();
+            })
+            .catch((error) => {
+              console.error("Error sending xray request: ", error);
+              alert("حدث خطأ أثناء إرسال طلب الأشعة");
+            });
+        });
+
+      // الدوال المساعدة
+      function getAgeGroup(age) {
+        if (age < 1) return "شهر";
+        if (age < 2) return "سنة";
+        return "سنة";
+      }
+
+      function getPriorityClass(priority) {
+        switch (priority) {
+          case "urgent":
+            return "danger";
+          case "high":
+            return "warning";
+          case "normal":
+            return "primary";
+          case "low":
+            return "secondary";
+          default:
+            return "secondary";
+        }
+      }
+
+      function getPriorityText(priority) {
+        switch (priority) {
+          case "urgent":
+            return "عاجل";
+          case "high":
+            return "عالي";
+          case "normal":
+            return "عادي";
+          case "low":
+            return "منخفض";
+          default:
+            return "غير محدد";
+        }
+      }
+
+      function getStatusClass(status) {
+        switch (status) {
+          case "waiting":
+            return "warning";
+          case "examining":
+            return "info";
+          case "treated":
+            return "success";
+          default:
+            return "secondary";
+        }
+      }
+
+      function getStatusText(status) {
+        switch (status) {
+          case "waiting":
+            return "في الانتظار";
+          case "examining":
+            return "قيد الفحص";
+          case "treated":
+            return "تمت المعالجة";
+          default:
+            return "غير محدد";
+        }
+      }
+
+      function refreshPatients() {
+        loadChildrenPatients();
+      }
+
+      function openMainSystem() {
+        window.open("index2.html", "_blank");
+      }
+
+      function viewChildDetails(childId) {
+        const child = childrenPatients.find((p) => p.id === childId);
+        if (!child) return;
+
+        const admissionTime = child.admissionTime
+          ? new Date(child.admissionTime.toDate()).toLocaleString("ar-SA")
+          : "غير محدد";
+
+        const modalContent = `
+                <div class="modal fade" id="childDetailsModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-female me-2"></i>تفاصيل المريضة: ${
+                                      child.name
+                                    }
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <!-- المعلومات الأساسية -->
+                                    <div class="col-md-6">
+                                        <div class="card mb-3">
+                                            <div class="card-header bg-info text-white">
+                                                <h6 class="mb-0"><i class="fas fa-user me-2"></i>المعلومات الأساسية</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <p><strong>الاسم:</strong> ${
+                                                  child.name
+                                                }</p>
+                                                <p><strong>العمر:</strong> ${
+                                                  child.age
+                                                } سنة</p>
+                                                <p><strong>الجنس:</strong> ${
+                                                  child.gender
+                                                }</p>
+                                                <p><strong>رقم الهوية:</strong> ${
+                                                  child.nationalId || "غير مسجل"
+                                                }</p>
+                                                <p><strong>العنوان:</strong> ${
+                                                  child.address || "غير محدد"
+                                                }</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- معلومات ولي الأمر -->
+                                    <div class="col-md-6">
+                                        <div class="card mb-3">
+                                            <div class="card-header bg-success text-white">
+                                                <h6 class="mb-0"><i class="fas fa-phone me-2"></i>معلومات ولي الأمر</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <p><strong>اسم ولي الأمر:</strong> ${
+                                                  child.guardianName ||
+                                                  "غير محدد"
+                                                }</p>
+                                                <p><strong>رقم الهاتف:</strong> ${
+                                                  child.guardianPhone ||
+                                                  "غير مسجل"
+                                                }</p>
+                                                <p><strong>وقت الدخول:</strong> ${admissionTime}</p>
+                                                <p><strong>الحالة:</strong> <span class="badge bg-${getStatusClass(
+                                                  child.status
+                                                )}">${getStatusText(
+          child.status
+        )}</span></p>
+                                                <p><strong>الأولوية:</strong> <span class="badge bg-${getPriorityClass(
+                                                  child.priority
+                                                )}">${getPriorityText(
+          child.priority
+        )}</span></p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <!-- العلامات الحيوية -->
+                                    <div class="col-md-6">
+                                        <div class="card mb-3">
+                                            <div class="card-header bg-warning text-dark">
+                                                <h6 class="mb-0"><i class="fas fa-heartbeat me-2"></i>العلامات الحيوية</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <p><strong>درجة الحرارة:</strong> ${
+                                                          child.temperature ||
+                                                          "غير محدد"
+                                                        } °C</p>
+                                                        <p><strong>الوزن:</strong> ${
+                                                          child.weight ||
+                                                          "غير محدد"
+                                                        } كيلو</p>
+                                                        <p><strong>الطول:</strong> ${
+                                                          child.height ||
+                                                          "غير محدد"
+                                                        } سم</p>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <p><strong>ضغط الدم:</strong> ${
+                                                          child.bloodPressure ||
+                                                          "غير محدد"
+                                                        }</p>
+                                                        <p><strong>النبض:</strong> ${
+                                                          child.pulse ||
+                                                          "غير محدد"
+                                                        } نبضة/دقيقة</p>
+                                                        <p><strong>تشبع الأكسجين:</strong> ${
+                                                          child.oxygenSaturation ||
+                                                          "غير محدد"
+                                                        }%</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="row">
+                                    <!-- الحالة الطبية -->
+                                    <div class="col-md-6">
+                                        <div class="card mb-3">
+                                            <div class="card-header bg-danger text-white">
+                                                <h6 class="mb-0"><i class="fas fa-stethoscope me-2"></i>الحالة الطبية</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <p><strong>الأعراض:</strong> ${
+                                                  child.symptoms || "غير محدد"
+                                                }</p>
+                                                <p><strong>الحساسية:</strong> ${
+                                                  child.allergies ||
+                                                  "لا توجد حساسية معروفة"
+                                                }</p>
+                                                <p><strong>الأمراض المزمنة:</strong> ${
+                                                  child.chronicDiseases ||
+                                                  "لا توجد"
+                                                }</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- التاريخ الطبي -->
+                                    <div class="col-md-6">
+                                        <div class="card mb-3">
+                                            <div class="card-header bg-dark text-white">
+                                                <h6 class="mb-0"><i class="fas fa-history me-2"></i>التاريخ الطبي</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <p><strong>العمليات السابقة:</strong> ${
+                                                  child.previousSurgeries ||
+                                                  "لا توجد"
+                                                }</p>
+                                                <p><strong>دخول سابق للمستشفى:</strong> ${
+                                                  child.previousHospitalization ===
+                                                  "yes"
+                                                    ? "نعم"
+                                                    : "لا"
+                                                }</p>
+                                                ${
+                                                  child.hospitalizationDetails
+                                                    ? `<p><strong>تفاصيل الدخول السابق:</strong> ${child.hospitalizationDetails}</p>`
+                                                    : ""
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                                <button type="button" class="btn btn-primary" onclick="addMedicalRequests('${
+                                  child.id
+                                }')">
+                                    <i class="fas fa-stethoscope me-1"></i>إضافة فحوصات
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+        // إزالة المودال السابق إذا كان موجوداً
+        const existingModal = document.getElementById("childDetailsModal");
+        if (existingModal) {
+          existingModal.remove();
+        }
+
+        // إضافة المودال الجديد
+        document.body.insertAdjacentHTML("beforeend", modalContent);
+
+        // عرض المودال
+        const modal = new bootstrap.Modal(
+          document.getElementById("childDetailsModal")
+        );
+        modal.show();
+      }
+
+      function addMedicalRequests(childId) {
+        const child = childrenPatients.find((p) => p.id === childId);
+        if (child) {
+          document.getElementById("selectedChildForRequests").value = childId;
+          loadChildInfo();
+          const medicalTab = new bootstrap.Tab(
+            document.getElementById("medical-requests-tab")
+          );
+          medicalTab.show();
+        }
+      }
+
+      // تحديث النظام
+      setInterval(updateDateTime, 1000);
+      updateDateTime();
+
+      // تحميل البيانات عند تحميل الصفحة
+      document.addEventListener("DOMContentLoaded", () => {
+        loadChildrenPatients();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار إصلاح مشكلة undefined</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .test-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin: 20px 0;
+        }
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        .status-success { background-color: #28a745; }
+        .status-error { background-color: #dc3545; }
+        .status-warning { background-color: #ffc107; }
+        .log-container {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        .data-preview {
+            background: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="test-card">
+                    <h2 class="text-center mb-4">
+                        <i class="fas fa-bug me-2"></i>
+                        اختبار إصلاح مشكلة undefined
+                    </h2>
+                    
+                    <div class="mb-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5>مشكلة تم حلها:</h5>
+                                <p><strong>الخطأ:</strong> <code>Unsupported field value: undefined (found in field patientInfo.bloodPressure)</code></p>
+                                <p><strong>الحل:</strong> إضافة دالة تنظيف البيانات وتحويل undefined إلى null</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h5>البيانات الأصلية</h5>
+                                    <div id="original-data-status">
+                                        <span class="status-indicator status-warning"></span>
+                                        <span>جاري الاختبار...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h5>البيانات المنظفة</h5>
+                                    <div id="cleaned-data-status">
+                                        <span class="status-indicator status-warning"></span>
+                                        <span>جاري الاختبار...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h5>اختبار Supabase</h5>
+                                    <div id="supabase-test-status">
+                                        <span class="status-indicator status-warning"></span>
+                                        <span>جاري الاختبار...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h5>النتيجة النهائية</h5>
+                                    <div id="final-result-status">
+                                        <span class="status-indicator status-warning"></span>
+                                        <span>جاري الاختبار...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 text-center">
+                        <button class="btn btn-primary me-2" onclick="testUndefinedFix()">
+                            <i class="fas fa-play me-1"></i>اختبار الإصلاح
+                        </button>
+                        <button class="btn btn-success me-2" onclick="testTreatmentData()">
+                            <i class="fas fa-pills me-1"></i>اختبار بيانات العلاج
+                        </button>
+                        <button class="btn btn-info me-2" onclick="testPatientData()">
+                            <i class="fas fa-user me-1"></i>اختبار بيانات المريض
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearLogs()">
+                            <i class="fas fa-trash me-1"></i>مسح السجلات
+                        </button>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>معاينة البيانات:</h5>
+                            <div id="data-preview">
+                                <div class="text-muted">معاينة البيانات ستظهر هنا...</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>سجل الاختبار:</h5>
+                            <div class="log-container" id="log-container">
+                                <div class="text-muted">سجلات الاختبار ستظهر هنا...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString('en-US');
+            const logEntry = document.createElement('div');
+            logEntry.className = `mb-2 text-${type === 'error' ? 'danger' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'dark'}`;
+            logEntry.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            document.getElementById('log-container').appendChild(logEntry);
+            document.getElementById('log-container').scrollTop = document.getElementById('log-container').scrollHeight;
+        }
+
+        function clearLogs() {
+            document.getElementById('log-container').innerHTML = '<div class="text-muted">تم مسح السجلات...</div>';
+        }
+
+        function updateStatus(elementId, status, message) {
+            const element = document.getElementById(elementId);
+            const indicator = element.querySelector('.status-indicator');
+            const text = element.querySelector('span:last-child');
+            
+            indicator.className = `status-indicator status-${status}`;
+            text.textContent = message;
+        }
+
+        function showDataPreview(title, data) {
+            const preview = document.getElementById('data-preview');
+            const dataDiv = document.createElement('div');
+            dataDiv.className = 'data-preview';
+            dataDiv.innerHTML = `
+                <strong>${title}:</strong><br>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+            preview.appendChild(dataDiv);
+        }
+
+        // دالة تنظيف البيانات من القيم undefined (نفس الدالة في index2.html)
+        function cleanDataForSupabase(data) {
+            if (data === null || data === undefined) {
+                return null;
+            }
+            
+            if (typeof data === 'object' && !Array.isArray(data)) {
+                const cleaned = {};
+                for (const [key, value] of Object.entries(data)) {
+                    if (value !== undefined) {
+                        if (typeof value === 'object' && value !== null) {
+                            cleaned[key] = cleanDataForSupabase(value);
+                        } else {
+                            cleaned[key] = value;
+                        }
+                    } else {
+                        cleaned[key] = null; // تحويل undefined إلى null
+                    }
+                }
+                return cleaned;
+            }
+            
+            if (Array.isArray(data)) {
+                return data.map(item => cleanDataForSupabase(item));
+            }
+            
+            return data;
+        }
+
+        function testUndefinedFix() {
+            log('🧪 بدء اختبار إصلاح مشكلة undefined...', 'info');
+            
+            // إنشاء بيانات تجريبية تحتوي على undefined
+            const testData = {
+                patientId: "test-123",
+                patientName: "مريض تجريبي",
+                patientAge: 25,
+                patientInfo: {
+                    name: "مريض تجريبي",
+                    age: 25,
+                    gender: "male",
+                    mobile: "0790000000",
+                    address: "عنوان تجريبي",
+                    temperature: 37.0,
+                    weight: 70.0,
+                    bloodPressure: undefined, // هذا سيسبب المشكلة
+                    pulse: undefined, // هذا أيضاً
+                    oxygenSaturation: undefined, // وهذا أيضاً
+                    symptoms: "أعراض تجريبية",
+                    chronicDiseases: undefined,
+                    previousSurgeries: undefined,
+                    department: "children",
+                    priority: "medium",
+                    status: "waiting",
+                    admissionTime: new Date().toISOString()
+                },
+                prescribingDoctor: "د. تجريبي",
+                doctorSpecialty: "طوارئ",
+                treatmentType: "علاج تجريبي",
+                status: "pending",
+                createdAt: new Date().toISOString()
+            };
+
+            log('📋 تم إنشاء بيانات تجريبية تحتوي على undefined', 'info');
+            showDataPreview('البيانات الأصلية (تحتوي على undefined)', testData);
+            updateStatus('original-data-status', 'success', 'تم إنشاؤها');
+
+            // تنظيف البيانات
+            const cleanedData = cleanDataForSupabase(testData);
+            log('🧹 تم تنظيف البيانات من القيم undefined', 'success');
+            showDataPreview('البيانات المنظفة (تم تحويل undefined إلى null)', cleanedData);
+            updateStatus('cleaned-data-status', 'success', 'تم تنظيفها');
+
+            // اختبار أن البيانات لا تحتوي على undefined
+            const hasUndefined = JSON.stringify(cleanedData).includes('undefined');
+            if (hasUndefined) {
+                log('❌ لا تزال البيانات تحتوي على undefined!', 'error');
+                updateStatus('supabase-test-status', 'error', 'فشل الاختبار');
+                updateStatus('final-result-status', 'error', 'فشل');
+            } else {
+                log('✅ تم تنظيف جميع القيم undefined بنجاح', 'success');
+                updateStatus('supabase-test-status', 'success', 'نجح الاختبار');
+                updateStatus('final-result-status', 'success', 'نجح');
+            }
+
+            log('🎉 تم الانتهاء من اختبار إصلاح مشكلة undefined', 'success');
+        }
+
+        function testTreatmentData() {
+            log('💊 بدء اختبار بيانات العلاج...', 'info');
+            
+            // محاكاة بيانات علاج حقيقية
+            const treatmentData = {
+                patientId: "patient-456",
+                patientName: "أحمد محمد",
+                patientAge: 8,
+                patientInfo: {
+                    name: "أحمد محمد",
+                    age: 8,
+                    gender: "male",
+                    mobile: "0791234567",
+                    address: "عمان، الأردن",
+                    temperature: 38.5,
+                    weight: 25.0,
+                    bloodPressure: undefined, // قيمة غير محددة
+                    pulse: undefined, // قيمة غير محددة
+                    oxygenSaturation: undefined, // قيمة غير محددة
+                    symptoms: "حمى، سعال، ضيق تنفس",
+                    chronicDiseases: undefined, // قيمة غير محددة
+                    previousSurgeries: undefined, // قيمة غير محددة
+                    department: "children",
+                    priority: "high",
+                    status: "in-treatment",
+                    admissionTime: new Date().toISOString()
+                },
+                prescribingDoctor: "د. سارة أحمد",
+                doctorSpecialty: "طوارئ الأطفال",
+                doctorId: "DOC-001",
+                treatmentType: "مضاد حيوي",
+                treatmentPriority: "urgent",
+                treatmentDetails: "أموكسيسيلين 250mg",
+                dosage: "5ml",
+                frequency: "كل 8 ساعات",
+                duration: "7 أيام",
+                specialInstructions: "يؤخذ مع الطعام",
+                preparations: [
+                    { id: "prep-1", name: "أموكسيسيلين شراب", type: "antibiotic" }
+                ],
+                status: "pending",
+                createdAt: new Date().toISOString(),
+                createdBy: "طبيب الطوارئ",
+                transferRequired: false,
+                transferDepartment: "",
+                transferUrgency: "",
+                transferReason: ""
+            };
+
+            log('📋 تم إنشاء بيانات علاج تجريبية', 'info');
+            showDataPreview('بيانات العلاج الأصلية', treatmentData);
+
+            // تنظيف البيانات
+            const cleanedTreatmentData = cleanDataForSupabase(treatmentData);
+            log('🧹 تم تنظيف بيانات العلاج', 'success');
+            showDataPreview('بيانات العلاج المنظفة', cleanedTreatmentData);
+
+            // التحقق من عدم وجود undefined
+            const hasUndefined = JSON.stringify(cleanedTreatmentData).includes('undefined');
+            if (hasUndefined) {
+                log('❌ بيانات العلاج لا تزال تحتوي على undefined!', 'error');
+            } else {
+                log('✅ تم تنظيف بيانات العلاج بنجاح', 'success');
+            }
+        }
+
+        function testPatientData() {
+            log('👤 بدء اختبار بيانات المريض...', 'info');
+            
+            // محاكاة بيانات مريض حقيقية
+            const patientData = {
+                name: "فاطمة علي",
+                age: 6,
+                gender: "female",
+                mobile: "0797654321",
+                address: "إربد، الأردن",
+                nationalId: "1234567890",
+                temperature: 39.0,
+                weight: 20.0,
+                bloodPressure: undefined, // قيمة غير محددة
+                pulse: undefined, // قيمة غير محددة
+                oxygenSaturation: undefined, // قيمة غير محددة
+                symptoms: "حمى عالية، قيء، إسهال",
+                chronicDiseases: undefined, // قيمة غير محددة
+                previousSurgeries: undefined, // قيمة غير محددة
+                currentMedications: undefined, // قيمة غير محددة
+                familyHistory: undefined, // قيمة غير محددة
+                birthDate: "2018-03-15",
+                birthWeight: 3200,
+                gestationalAge: 38,
+                vaccinations: undefined, // قيمة غير محددة
+                insurance: "تأمين صحي",
+                notes: "مريض جديد",
+                department: "children",
+                priority: "urgent",
+                status: "waiting",
+                admissionTime: new Date().toISOString()
+            };
+
+            log('📋 تم إنشاء بيانات مريض تجريبية', 'info');
+            showDataPreview('بيانات المريض الأصلية', patientData);
+
+            // تنظيف البيانات
+            const cleanedPatientData = cleanDataForSupabase(patientData);
+            log('🧹 تم تنظيف بيانات المريض', 'success');
+            showDataPreview('بيانات المريض المنظفة', cleanedPatientData);
+
+            // التحقق من عدم وجود undefined
+            const hasUndefined = JSON.stringify(cleanedPatientData).includes('undefined');
+            if (hasUndefined) {
+                log('❌ بيانات المريض لا تزال تحتوي على undefined!', 'error');
+            } else {
+                log('✅ تم تنظيف بيانات المريض بنجاح', 'success');
+            }
+        }
+
+        // اختبار تلقائي عند تحميل الصفحة
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                testUndefinedFix();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

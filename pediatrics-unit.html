@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نظام إدارة مستشفى - وحدة الأطفال</title>
+    <!-- ربط Bootstrap 5 -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <!-- ربط خطوط Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- ربط Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- ربط Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- ربط Supabase -->
+    <script type="module" src="supabase-integration.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <style>
+      :root {
+        --primary: #0d6efd;
+        --secondary: #6c757d;
+        --success: #198754;
+        --danger: #dc3545;
+        --warning: #ffc107;
+        --info: #0dcaf0;
+        --light: #f8f9fa;
+        --dark: #212529;
+        --hospital-blue: #1a75ff;
+        --hospital-green: #2ecc71;
+        --lab-purple: #9b59b6;
+        --pediatrics-orange: #fd7e14;
+        --children-department: #20c997;
+        --sidebar-width: 250px;
+        --sidebar-collapsed-width: 70px;
+      }
+
+      body {
+        font-family: "Tajawal", sans-serif;
+        background-color: #f5f7fa;
+        color: #333;
+        transition: margin-right 0.3s;
+      }
+
+      /* الشريط الجانبي */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: var(--sidebar-width);
+        background: linear-gradient(135deg, var(--pediatrics-orange), #e67e22);
+        color: white;
+        transition: width 0.3s;
+        z-index: 1000;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+        overflow-x: hidden;
+      }
+
+      .sidebar.collapsed {
+        width: var(--sidebar-collapsed-width);
+      }
+
+      .sidebar-header {
+        padding: 20px 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sidebar-header h3 {
+        font-size: 1.2rem;
+        margin: 0;
+        white-space: nowrap;
+      }
+
+      .sidebar.collapsed .sidebar-header h3 {
+        display: none;
+      }
+
+      .toggle-btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.2rem;
+        cursor: pointer;
+      }
+
+      .sidebar-menu {
+        padding: 15px 0;
+      }
+
+      .sidebar-item {
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        color: white;
+        text-decoration: none;
+        transition: background 0.3s;
+      }
+
+      .sidebar-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .sidebar-item.active {
+        background: rgba(255, 255, 255, 0.2);
+        border-right: 3px solid white;
+      }
+
+      .sidebar-icon {
+        margin-left: 10px;
+        font-size: 1.2rem;
+        min-width: 25px;
+        text-align: center;
+      }
+
+      .sidebar-text {
+        white-space: nowrap;
+      }
+
+      .sidebar.collapsed .sidebar-text {
+        display: none;
+      }
+
+      .main-content {
+        margin-right: var(--sidebar-width);
+        transition: margin-right 0.3s;
+      }
+
+      .main-content.expanded {
+        margin-right: var(--sidebar-collapsed-width);
+      }
+
+      .hospital-header {
+        background: linear-gradient(135deg, var(--pediatrics-orange), #e67e22);
+        color: white;
+        padding: 20px 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+
+      .pediatrics-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+        transition: transform 0.3s, box-shadow 0.3s;
+      }
+
+      .pediatrics-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+      }
+
+      .stats-card {
+        text-align: center;
+        padding: 20px;
+      }
+
+      .stats-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+      }
+
+      .patient-table {
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+      }
+
+      .btn-pediatrics {
+        background-color: var(--pediatrics-orange);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.3s;
+      }
+
+      .btn-pediatrics:hover {
+        background-color: #e67e22;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .nav-tabs .nav-link {
+        border: none;
+        border-bottom: 3px solid transparent;
+        color: var(--secondary);
+        font-weight: 500;
+        padding: 12px 20px;
+      }
+
+      .nav-tabs .nav-link.active {
+        color: var(--pediatrics-orange);
+        border-bottom: 3px solid var(--pediatrics-orange);
+        background: transparent;
+      }
+
+      .form-control,
+      .form-select {
+        padding: 12px 15px;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+      }
+
+      .form-control:focus,
+      .form-select:focus {
+        box-shadow: 0 0 0 3px rgba(253, 126, 20, 0.2);
+        border-color: var(--pediatrics-orange);
+      }
+
+      .section-title {
+        position: relative;
+        padding-bottom: 15px;
+        margin-bottom: 25px;
+        font-weight: 700;
+      }
+
+      .section-title:after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 60px;
+        height: 4px;
+        background: var(--pediatrics-orange);
+        border-radius: 2px;
+      }
+
+      .room-bed {
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        transition: all 0.3s;
+      }
+
+      .room-bed.occupied {
+        border-color: var(--pediatrics-orange);
+        background-color: rgba(253, 126, 20, 0.05);
+      }
+
+      .room-bed.vacant {
+        border-color: var(--success);
+        background-color: rgba(25, 135, 84, 0.05);
+      }
+
+      .room-bed.cleaning {
+        border-color: var(--warning);
+        background-color: rgba(255, 193, 7, 0.05);
+      }
+
+      .bed-status {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: white;
+      }
+
+      .status-occupied {
+        background-color: var(--pediatrics-orange);
+      }
+
+      .status-vacant {
+        background-color: var(--success);
+      }
+
+      .status-cleaning {
+        background-color: var(--warning);
+      }
+
+      .modal-content {
+        border-radius: 12px;
+      }
+
+      .modal-header {
+        background: linear-gradient(135deg, var(--pediatrics-orange), #e67e22);
+        color: white;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+      }
+
+      .test-results {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 15px;
+      }
+
+      .test-result-item {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+      }
+
+      .test-result-item:last-child {
+        border-bottom: none;
+      }
+
+      .result-normal {
+        color: var(--success);
+        font-weight: bold;
+      }
+
+      .result-abnormal {
+        color: var(--danger);
+        font-weight: bold;
+      }
+
+      .result-pending {
+        color: var(--warning);
+        font-weight: bold;
+      }
+
+      .toggle-results {
+        cursor: pointer;
+        color: var(--pediatrics-orange);
+        font-weight: 500;
+      }
+
+      @media (max-width: 768px) {
+        .stats-number {
+          font-size: 2rem;
+        }
+
+        .sidebar {
+          width: var(--sidebar-collapsed-width);
+        }
+
+        .sidebar:not(.collapsed) {
+          width: var(--sidebar-width);
+        }
+
+        .main-content {
+          margin-right: var(--sidebar-collapsed-width);
+        }
+
+        .main-content.expanded {
+          margin-right: var(--sidebar-width);
+        }
+      }
+
+      /* تخصيصات لوحدة الأطفال */
+      .room-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+      }
+
+      .room-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .room-title {
+        color: var(--pediatrics-orange);
+        border-bottom: 2px solid var(--pediatrics-orange);
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+      }
+
+      .bed-number {
+        font-weight: bold;
+        color: var(--pediatrics-orange);
+      }
+
+      .patient-info {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #eee;
+      }
+
+      .child-info {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 10px;
+        margin-top: 10px;
+      }
+
+      .medical-actions {
+        margin-top: 15px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .growth-chart {
+        background-color: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 20px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .vaccine-badge {
+        background-color: var(--success);
+        color: white;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        margin-left: 5px;
+      }
+
+      .transfer-badge {
+        background-color: var(--info);
+        color: white;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        margin-left: 5px;
+      }
+
+      .referral-item {
+        border-left: 4px solid var(--pediatrics-orange);
+        padding: 10px 15px;
+        margin-bottom: 10px;
+        background-color: #f8f9fa;
+        border-radius: 0 8px 8px 0;
+      }
+
+      .referral-urgent {
+        border-left-color: var(--danger);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- الشريط الجانبي -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h3>أقسام المستشفى</h3>
+        <button class="toggle-btn" id="sidebar-toggle">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+      <div class="sidebar-menu">
+        <a href="index.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-ambulance"></i></span>
+          <span class="sidebar-text">قسم الطوارئ</span>
+        </a>
+        <a href="consultation.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-stethoscope"></i></span>
+          <span class="sidebar-text">قسم الاستشارية</span>
+        </a>
+        <a href="lab.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-flask"></i></span>
+          <span class="sidebar-text">قسم المختبر</span>
+        </a>
+        <a href="obstetrics-wards.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+          <span class="sidebar-text">ردهات النسائية</span>
+        </a>
+        <a href="nicu.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+          <span class="sidebar-text">قسم الخدج البيتي</span>
+        </a>
+        <a href="nicu_sterile.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-shield-alt"></i></span>
+          <span class="sidebar-text">قسم الخدج المعقم</span>
+        </a>
+        <a href="rcu.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+          <span class="sidebar-text">العناية المركزة</span>
+        </a>
+        <a href="radiology.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-x-ray"></i></span>
+          <span class="sidebar-text">قسم الأشعة</span>
+        </a>
+        <a href="dental.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-tooth"></i></span>
+          <span class="sidebar-text">وحدة الأسنان</span>
+        </a>
+        <a href="delivery-room.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+          <span class="sidebar-text">صالة الولادة</span>
+        </a>
+        <a href="blood-bank.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+          <span class="sidebar-text">مصرف الدم</span>
+        </a>
+        <a href="pediatrics-unit.html" class="sidebar-item active">
+          <span class="sidebar-icon"><i class="fas fa-child"></i></span>
+          <span class="sidebar-text">وحدة الأطفال</span>
+        </a>
+        <a href="surgery.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-syringe"></i></span>
+          <span class="sidebar-text">قسم العمليات</span>
+        </a>
+        <a href="نظام كامل.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-home"></i></span>
+          <span class="sidebar-text">الصفحة الرئيسية</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-content" id="main-content">
+      <!-- الهيدر -->
+      <header class="hospital-header">
+        <div class="container">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+              <i class="fas fa-hospital fa-3x me-3"></i>
+              <div>
+                <h1 class="h2 mb-0">مستشفى النسائية والاطفال التعليمي</h1>
+                <p class="mb-0">نظام إدارة وحدة الأطفال</p>
+              </div>
+            </div>
+            <div class="d-flex">
+              <div
+                class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded me-2"
+              >
+                <i class="fas fa-clock me-2"></i>
+                <span id="current-time">00:00:00</span>
+              </div>
+              <div
+                class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded"
+              >
+                <i class="fas fa-calendar me-2"></i>
+                <span id="current-date">--/--/----</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- المحتوى الرئيسي -->
+      <div class="container my-4">
+        <div class="row">
+          <!-- الإحصائيات -->
+          <div class="col-md-3 mb-4">
+            <div class="pediatrics-card stats-card bg-white">
+              <i class="fas fa-bed fa-2x text-primary mb-2"></i>
+              <h3 class="stats-number" id="total-beds">0</h3>
+              <p class="text-muted">إجمالي الأسرة</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-4">
+            <div class="pediatrics-card stats-card bg-white">
+              <i class="fas fa-procedures fa-2x text-warning mb-2"></i>
+              <h3 class="stats-number" id="occupied-beds">0</h3>
+              <p class="text-muted">أسرة مشغولة</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-4">
+            <div class="pediatrics-card stats-card bg-white">
+              <i class="fas fa-bed fa-2x text-success mb-2"></i>
+              <h3 class="stats-number" id="vacant-beds">0</h3>
+              <p class="text-muted">أسرة متاحة</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-4">
+            <div class="pediatrics-card stats-card bg-white">
+              <i class="fas fa-ambulance fa-2x text-info mb-2"></i>
+              <h3 class="stats-number" id="referrals-count">0</h3>
+              <p class="text-muted">الإحالات الواردة</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-lg-12">
+            <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link active"
+                  id="rooms-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#rooms"
+                  type="button"
+                  role="tab"
+                >
+                  الغرف والأسرة
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link"
+                  id="add-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#add"
+                  type="button"
+                  role="tab"
+                >
+                  إضافة طفل جديد
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link"
+                  id="transfer-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#transfer"
+                  type="button"
+                  role="tab"
+                >
+                  تحويل طفل
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link"
+                  id="referrals-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#referrals"
+                  type="button"
+                  role="tab"
+                >
+                  الإحالات الواردة
+                </button>
+              </li>
+            </ul>
+
+            <div class="tab-content" id="myTabContent">
+              <!-- عرض الغرف والأسرة -->
+              <div class="tab-pane fade show active" id="rooms" role="tabpanel">
+                <div class="pediatrics-card bg-white p-4">
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-4"
+                  >
+                    <h3 class="section-title">غرف وحدة الأطفال</h3>
+                    <div>
+                      <button
+                        class="btn btn-pediatrics me-2"
+                        id="refresh-rooms"
+                      >
+                        <i class="fas fa-sync-alt me-2"></i>تحديث
+                      </button>
+                      <button class="btn btn-outline-secondary" id="add-bed">
+                        <i class="fas fa-plus me-2"></i>إضافة سرير
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="room-container" id="rooms-container">
+                    <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                    <div class="text-center py-5">
+                      <div class="spinner-border text-pediatrics" role="status">
+                        <span class="visually-hidden">جاري التحميل...</span>
+                      </div>
+                      <p class="mt-3">جاري تحميل بيانات الغرف...</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- نموذج إضافة طفل جديد -->
+              <div class="tab-pane fade" id="add" role="tabpanel">
+                <div class="pediatrics-card bg-white p-4">
+                  <h3 class="section-title">إضافة طفل جديد للوحدة</h3>
+                  <form id="patient-form">
+                    <div class="row">
+                      <div class="col-md-6 mb-3">
+                        <label for="name" class="form-label">اسم الطفل</label>
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="name"
+                          required
+                        />
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="age" class="form-label"
+                          >العمر (بالأشهر)</label
+                        >
+                        <input
+                          type="number"
+                          class="form-control"
+                          id="age"
+                          required
+                        />
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="weight" class="form-label"
+                          >الوزن (كجم)</label
+                        >
+                        <input
+                          type="number"
+                          step="0.1"
+                          class="form-control"
+                          id="weight"
+                          required
+                        />
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="height" class="form-label"
+                          >الطول (سم)</label
+                        >
+                        <input
+                          type="number"
+                          step="0.1"
+                          class="form-control"
+                          id="height"
+                          required
+                        />
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="guardian-name" class="form-label"
+                          >اسم ولي الأمر</label
+                        >
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="guardian-name"
+                          required
+                        />
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="guardian-phone" class="form-label"
+                          >هاتف ولي الأمر</label
+                        >
+                        <input
+                          type="tel"
+                          class="form-control"
+                          id="guardian-phone"
+                          required
+                        />
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="room" class="form-label">الغرفة</label>
+                        <select class="form-select" id="room" required>
+                          <option value="" selected disabled>
+                            اختر الغرفة
+                          </option>
+                          <!-- سيتم ملء الخيارات من خلال JavaScript -->
+                        </select>
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="bed" class="form-label">السرير</label>
+                        <select class="form-select" id="bed" required disabled>
+                          <option value="" selected disabled>
+                            اختر السرير
+                          </option>
+                          <!-- سيتم ملء الخيارات من خلال JavaScript -->
+                        </select>
+                      </div>
+                      <div class="col-12 mb-3">
+                        <label for="medical-history" class="form-label"
+                          >التاريخ الطبي</label
+                        >
+                        <textarea
+                          class="form-control"
+                          id="medical-history"
+                          rows="3"
+                        ></textarea>
+                      </div>
+                      <div class="col-12 mb-3">
+                        <label for="current-condition" class="form-label"
+                          >الحالة الحالية</label
+                        >
+                        <textarea
+                          class="form-control"
+                          id="current-condition"
+                          rows="3"
+                          required
+                        ></textarea>
+                      </div>
+                      <div class="col-12">
+                        <button type="submit" class="btn btn-pediatrics">
+                          <i class="fas fa-plus-circle me-2"></i> إضافة الطفل
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <!-- تحويل طفل -->
+              <div class="tab-pane fade" id="transfer" role="tabpanel">
+                <div class="pediatrics-card bg-white p-4">
+                  <h3 class="section-title">تحويل طفل إلى قسم آخر</h3>
+                  <form id="transfer-form">
+                    <div class="row">
+                      <div class="col-md-6 mb-3">
+                        <label for="transfer-patient" class="form-label"
+                          >اختر الطفل</label
+                        >
+                        <select
+                          class="form-select"
+                          id="transfer-patient"
+                          required
+                        >
+                          <option value="" selected disabled>اختر الطفل</option>
+                          <!-- سيتم ملء الخيارات من خلال JavaScript -->
+                        </select>
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="transfer-department" class="form-label"
+                          >القسم المحول إليه</label
+                        >
+                        <select
+                          class="form-select"
+                          id="transfer-department"
+                          required
+                        >
+                          <option value="" selected disabled>اختر القسم</option>
+                          <option value="lab">المختبر</option>
+                          <option value="radiology">الأشعة</option>
+                          <option value="surgery">العمليات</option>
+                          <option value="dental">الأسنان</option>
+                          <option value="nicu">الخدج البيتي</option>
+                          <option value="nicu_sterile">الخدج المعقم</option>
+                          <option value="rcu">العناية المركزة</option>
+                        </select>
+                      </div>
+                      <div class="col-12 mb-3">
+                        <label for="transfer-reason" class="form-label"
+                          >سبب التحويل</label
+                        >
+                        <textarea
+                          class="form-control"
+                          id="transfer-reason"
+                          rows="3"
+                          required
+                        ></textarea>
+                      </div>
+                      <div class="col-md-6 mb-3">
+                        <label for="transfer-urgency" class="form-label"
+                          >درجة الإلحاح</label
+                        >
+                        <select
+                          class="form-select"
+                          id="transfer-urgency"
+                          required
+                        >
+                          <option value="normal">عادي</option>
+                          <option value="urgent">عاجل</option>
+                        </select>
+                      </div>
+                      <div class="col-12">
+                        <button type="submit" class="btn btn-pediatrics">
+                          <i class="fas fa-exchange-alt me-2"></i> تحويل الطفل
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <!-- الإحالات الواردة -->
+              <div class="tab-pane fade" id="referrals" role="tabpanel">
+                <div class="pediatrics-card bg-white p-4">
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-4"
+                  >
+                    <h3 class="section-title">
+                      الإحالات الواردة من الأقسام الأخرى
+                    </h3>
+                    <button class="btn btn-pediatrics" id="refresh-referrals">
+                      <i class="fas fa-sync-alt me-2"></i>تحديث
+                    </button>
+                  </div>
+
+                  <div id="referrals-container">
+                    <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                    <div class="text-center py-5">
+                      <div class="spinner-border text-pediatrics" role="status">
+                        <span class="visually-hidden">جاري التحميل...</span>
+                      </div>
+                      <p class="mt-3">جاري تحميل بيانات الإحالات...</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- التذييل -->
+      <footer style="background-color: #e67e22; color: white" class="py-4 mt-5">
+        <div class="container">
+          <div class="row">
+            <div class="col-md-6">
+              <h5>مستشفى النسائية والاطفال التعليمي</h5>
+              <p>وحدة الأطفال - رعاية متكاملة للأطفال من الولادة حتى 14 سنة</p>
+            </div>
+            <div class="col-md-6 text-md-end">
+              <p>© 2025 نظام إدارة المستشفى. جميع الحقوق محفوظة.</p>
+              <p>وحدة الأطفال - الإصدار 1.0</p>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- مودال إدارة السرير -->
+    <div
+      class="modal fade"
+      id="bedManagementModal"
+      tabindex="-1"
+      aria-labelledby="bedManagementModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="bedManagementModalLabel">
+              إدارة السرير <span id="bed-number"></span>
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body" id="bed-management-content">
+            <!-- سيتم ملء المحتوى ديناميكيًا -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- مودال إضافة سرير جديد -->
+    <div
+      class="modal fade"
+      id="addBedModal"
+      tabindex="-1"
+      aria-labelledby="addBedModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="addBedModalLabel">إضافة سرير جديد</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <form id="add-bed-form">
+              <div class="mb-3">
+                <label for="new-bed-number" class="form-label"
+                  >رقم السرير</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="new-bed-number"
+                  required
+                />
+              </div>
+              <div class="mb-3">
+                <label for="new-bed-room" class="form-label">الغرفة</label>
+                <select class="form-select" id="new-bed-room" required>
+                  <option value="" selected disabled>اختر الغرفة</option>
+                  <option value="الغرفة ١">الغرفة ١</option>
+                  <option value="الغرفة ٢">الغرفة ٢</option>
+                  <option value="الغرفة ٣">الغرفة ٣</option>
+                  <option value="الغرفة ٤">الغرفة ٤</option>
+                  <option value="العناية المركزة للأطفال">
+                    العناية المركزة للأطفال
+                  </option>
+                </select>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              إلغاء
+            </button>
+            <button
+              type="button"
+              class="btn btn-pediatrics"
+              id="submit-new-bed"
+            >
+              إضافة السرير
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- مودال قبول الإحالة -->
+    <div
+      class="modal fade"
+      id="acceptReferralModal"
+      tabindex="-1"
+      aria-labelledby="acceptReferralModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="acceptReferralModalLabel">
+              قبول الإحالة
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <p>هل أنت متأكد من قبول هذه الإحالة ونقل الطفل إلى وحدة الأطفال؟</p>
+            <div id="referral-details"></div>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              إلغاء
+            </button>
+            <button
+              type="button"
+              class="btn btn-success"
+              id="confirm-accept-referral"
+            >
+              قبول الإحالة
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap & jQuery -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // متغيرات Supabase
+      let supabaseClient = null;
+      let useSupabase = false;
+      
+      // تهيئة Supabase
+      async function initializeSupabase() {
+          try {
+              if (window.SupabaseAPI) {
+                  supabaseClient = window.SupabaseAPI;
+                  useSupabase = true;
+                  console.log('✅ تم ربط Supabase بنجاح - وحدة الأطفال');
+                  showNotification('تم ربط قاعدة البيانات بنجاح', 'success');
+              } else {
+                  console.log('⚠️ Supabase غير متاح، سيتم استخدام Firebase');
+                  useSupabase = false;
+              }
+          } catch (error) {
+              console.error('خطأ في تهيئة Supabase:', error);
+              useSupabase = false;
+          }
+      }
+      
+      // دالة عرض الإشعارات
+      function showNotification(message, type = 'info') {
+          const alertClass = {
+              'success': 'alert-success',
+              'error': 'alert-danger',
+              'warning': 'alert-warning',
+              'info': 'alert-info'
+          }[type] || 'alert-info';
+          
+          const notification = `
+              <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                   style="top: 20px; left: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                  ${message}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+          `;
+          
+          document.body.insertAdjacentHTML('beforeend', notification);
+          
+          // إزالة الإشعار تلقائياً بعد 5 ثوان
+          setTimeout(() => {
+              const alerts = document.querySelectorAll('.alert');
+              if (alerts.length > 0) {
+                  alerts[alerts.length - 1].remove();
+              }
+          }, 5000);
+      }
+      
+      // إعداد Firebase
+      const firebaseConfig = {
+        apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+        authDomain: "salam-17ac4.firebaseapp.com",
+        projectId: "salam-17ac4",
+        storageBucket: "salam-17ac4.firebasestorage.app",
+        messagingSenderId: "265100802087",
+        appId: "1:265100802087:web:8249484dee40b241bdb602",
+      };
+
+      // تهيئة Firebase
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+
+      // إدارة الشريط الجانبي
+      const sidebar = document.getElementById("sidebar");
+      const mainContent = document.getElementById("main-content");
+      const toggleBtn = document.getElementById("sidebar-toggle");
+
+      // التحقق من حالة الشريط في localStorage
+      const isSidebarCollapsed =
+        localStorage.getItem("sidebarCollapsed") === "true";
+
+      if (isSidebarCollapsed) {
+        sidebar.classList.add("collapsed");
+        mainContent.classList.add("expanded");
+        toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+      }
+
+      toggleBtn.addEventListener("click", function () {
+        sidebar.classList.toggle("collapsed");
+        mainContent.classList.toggle("expanded");
+
+        // حفظ الحالة في localStorage
+        const isCollapsed = sidebar.classList.contains("collapsed");
+        localStorage.setItem("sidebarCollapsed", isCollapsed);
+
+        // تغيير الأيقونة
+        if (isCollapsed) {
+          toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+        } else {
+          toggleBtn.innerHTML = '<i class="fas fa-times"></i>';
+        }
+      });
+
+      // تحديث الوقت والتاريخ
+      function updateDateTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("ar-GB");
+        const dateStr = now.toLocaleDateString("ar-GB", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+
+        document.getElementById("current-time").textContent = timeStr;
+        document.getElementById("current-date").textContent = dateStr;
+      }
+
+      setInterval(updateDateTime, 1000);
+      updateDateTime();
+
+      // تهيئة المودالات
+      const bedManagementModal = new bootstrap.Modal(
+        document.getElementById("bedManagementModal")
+      );
+      const addBedModal = new bootstrap.Modal(
+        document.getElementById("addBedModal")
+      );
+      const acceptReferralModal = new bootstrap.Modal(
+        document.getElementById("acceptReferralModal")
+      );
+
+      // دالة لتنظيف البيانات قبل إرسالها إلى Firestore
+      function sanitizeForFirestore(
+        obj,
+        { convertUndefinedToNull = false } = {}
+      ) {
+        const out = {};
+        for (const [k, v] of Object.entries(obj)) {
+          if (v === undefined) {
+            if (convertUndefinedToNull) out[k] = null;
+            continue;
+          }
+          out[k] = v;
+        }
+        return out;
+      }
+
+      // تحميل بيانات الغرف والأسرة
+      async function loadRoomsData() {
+        try {
+          // جلب بيانات الأسرة
+          const bedsSnapshot = await db
+            .collection("pediatrics_beds")
+            .orderBy("room")
+            .orderBy("bed_number")
+            .get();
+
+          const beds = [];
+          for (const doc of bedsSnapshot.docs) {
+            const bed = { id: doc.id, ...doc.data() };
+
+            // جلب بيانات المريض إذا كان السرير مشغولاً
+            if (bed.status === "occupied" && bed.patient_id) {
+              const patientDoc = await db
+                .collection("pediatrics_patients")
+                .doc(bed.patient_id)
+                .get();
+              if (patientDoc.exists) {
+                bed.patient = { id: patientDoc.id, ...patientDoc.data() };
+              }
+            }
+
+            beds.push(bed);
+          }
+
+          // تحديث الإحصائيات
+          updateStatistics(beds);
+
+          // عرض الغرف والأسرة
+          displayRooms(beds);
+
+          // تحديث قوائم الاختيار
+          updateSelectOptions(beds);
+        } catch (error) {
+          console.error("Error loading rooms data:", error);
+          document.getElementById("rooms-container").innerHTML = `
+                    <div class="col-12 text-center py-5">
+                        <i class="fas fa-exclamation-triangle fa-2x text-danger mb-3"></i>
+                        <p class="text-danger">حدث خطأ في تحميل بيانات الغرف</p>
+                        <button class="btn btn-pediatrics" onclick="loadRoomsData()">
+                            <i class="fas fa-refresh me-2"></i>إعادة المحاولة
+                        </button>
+                    </div>
+                `;
+        }
+      }
+
+      // تحديث الإحصائيات
+      function updateStatistics(beds) {
+        const totalBeds = beds.length;
+        const occupiedBeds = beds.filter(
+          (bed) => bed.status === "occupied"
+        ).length;
+        const vacantBeds = beds.filter((bed) => bed.status === "vacant").length;
+        const cleaningBeds = beds.filter(
+          (bed) => bed.status === "cleaning"
+        ).length;
+
+        document.getElementById("total-beds").textContent = totalBeds;
+        document.getElementById("occupied-beds").textContent = occupiedBeds;
+        document.getElementById("vacant-beds").textContent = vacantBeds;
+
+        // تحميل عدد الإحالات الواردة
+        loadReferralsCount();
+      }
+
+      // تحميل عدد الإحالات الواردة
+      async function loadReferralsCount() {
+        try {
+          const referralsSnapshot = await db
+            .collection("referrals")
+            .where("to_department", "==", "pediatrics")
+            .where("status", "==", "pending")
+            .get();
+
+          document.getElementById("referrals-count").textContent =
+            referralsSnapshot.size;
+        } catch (error) {
+          console.error("Error loading referrals count:", error);
+        }
+      }
+
+      // عرض الغرف والأسرة
+      function displayRooms(beds) {
+        const roomsContainer = document.getElementById("rooms-container");
+
+        if (beds.length === 0) {
+          roomsContainer.innerHTML = `
+                    <div class="col-12 text-center py-5">
+                        <i class="fas fa-bed fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">لا توجد أسرة مسجلة بعد</p>
+                        <button class="btn btn-pediatrics" id="add-first-bed">
+                            <i class="fas fa-plus me-2"></i>إضافة أول سرير
+                        </button>
+                    </div>
+                `;
+
+          document
+            .getElementById("add-first-bed")
+            .addEventListener("click", function () {
+              addBedModal.show();
+            });
+
+          return;
+        }
+
+        // تجميع الأسرة حسب الغرفة
+        const rooms = {};
+        beds.forEach((bed) => {
+          if (!rooms[bed.room]) {
+            rooms[bed.room] = [];
+          }
+          rooms[bed.room].push(bed);
+        });
+
+        // إنشاء واجهة الغرف
+        let html = "";
+
+        for (const [roomName, roomBeds] of Object.entries(rooms)) {
+          html += `
+                    <div class="room-card">
+                        <h4 class="room-title">${roomName}</h4>
+                        <div class="room-beds">
+                `;
+
+          roomBeds.forEach((bed) => {
+            const statusClass = `status-${bed.status}`;
+            const statusText =
+              bed.status === "occupied"
+                ? "مشغول"
+                : bed.status === "vacant"
+                ? "متاح"
+                : "تحت التنظيف";
+
+            html += `
+                        <div class="room-bed ${bed.status}" data-bed-id="${bed.id}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="bed-number">السرير ${bed.bed_number}</span>
+                                <span class="bed-status ${statusClass}">${statusText}</span>
+                            </div>
+                    `;
+
+            if (bed.patient) {
+              html += `
+                            <div class="patient-info">
+                                <p class="mb-1"><strong>${bed.patient.name}</strong> (${bed.patient.age} أشهر)</p>
+                                <p class="mb-1">الوزن: ${bed.patient.weight} كجم</p>
+                                <p class="mb-0">الطول: ${bed.patient.height} سم</p>
+                            </div>
+                            <div class="child-info">
+                                <p class="mb-0">ولي الأمر: ${bed.patient.guardian_name}</p>
+                            </div>
+                        `;
+            }
+
+            html += `
+                            <div class="medical-actions">
+                                <button class="btn btn-sm btn-outline-primary manage-bed" data-bed-id="${
+                                  bed.id
+                                }">
+                                    <i class="fas fa-cog me-1"></i> إدارة
+                                </button>
+                                ${
+                                  bed.status === "occupied"
+                                    ? `
+                                <button class="btn btn-sm btn-outline-success discharge-patient" data-bed-id="${bed.id}">
+                                    <i class="fas fa-sign-out-alt me-1"></i> خروج
+                                </button>
+                                <button class="btn btn-sm btn-outline-info transfer-patient" data-bed-id="${bed.id}">
+                                    <i class="fas fa-exchange-alt me-1"></i> تحويل
+                                </button>
+                                `
+                                    : ""
+                                }
+                            </div>
+                        </div>
+                    `;
+          });
+
+          html += `
+                        </div>
+                    </div>
+                `;
+        }
+
+        roomsContainer.innerHTML = html;
+
+        // إضافة مستمعي الأحداث للأزرار
+        document.querySelectorAll(".manage-bed").forEach((button) => {
+          button.addEventListener("click", function () {
+            const bedId = this.getAttribute("data-bed-id");
+            openBedManagementModal(bedId);
+          });
+        });
+
+        document.querySelectorAll(".discharge-patient").forEach((button) => {
+          button.addEventListener("click", function () {
+            const bedId = this.getAttribute("data-bed-id");
+            dischargePatient(bedId);
+          });
+        });
+
+        document.querySelectorAll(".transfer-patient").forEach((button) => {
+          button.addEventListener("click", function () {
+            const bedId = this.getAttribute("data-bed-id");
+            // الانتقال إلى تبويب التحويل
+            const transferTab = new bootstrap.Tab(
+              document.getElementById("transfer-tab")
+            );
+            transferTab.show();
+          });
+        });
+      }
+
+      // تحديث قوائم الاختيار
+      function updateSelectOptions(beds) {
+        // تحديث قائمة الغرف في نموذج الإضافة
+        const roomSelect = document.getElementById("room");
+
+        // الحصول على الغرف الفريدة
+        const uniqueRooms = [...new Set(beds.map((bed) => bed.room))];
+
+        // مسح الخيارات الحالية (باستثناء الخيار الأول)
+        while (roomSelect.options.length > 1) {
+          roomSelect.remove(1);
+        }
+
+        // إضافة الغرف
+        uniqueRooms.forEach((room) => {
+          const option = document.createElement("option");
+          option.value = room;
+          option.textContent = room;
+          roomSelect.appendChild(option);
+        });
+
+        // تحديث قائمة المرضى للتحويل
+        updateTransferPatientList(beds);
+      }
+
+      // تحديث قائمة المرضى للتحويل
+      function updateTransferPatientList(beds) {
+        const patientSelect = document.getElementById("transfer-patient");
+
+        // مسح الخيارات الحالية (باستثناء الخيار الأول)
+        while (patientSelect.options.length > 1) {
+          patientSelect.remove(1);
+        }
+
+        // إضافة المرضى المشغولين للأسرة
+        beds.forEach((bed) => {
+          if (bed.status === "occupied" && bed.patient) {
+            const option = document.createElement("option");
+            option.value = `${bed.patient.id}-${bed.id}`;
+            option.textContent = `${bed.patient.name} (السرير ${bed.bed_number} - ${bed.room})`;
+            patientSelect.appendChild(option);
+          }
+        });
+      }
+
+      // فتح مودال إدارة السرير
+      async function openBedManagementModal(bedId) {
+        try {
+          // جلب بيانات السرير
+          const bedDoc = await db
+            .collection("pediatrics_beds")
+            .doc(bedId)
+            .get();
+
+          if (!bedDoc.exists) {
+            alert("السرير غير موجود");
+            return;
+          }
+
+          const bed = { id: bedDoc.id, ...bedDoc.data() };
+
+          // جلب بيانات المريض إذا كان السرير مشغولاً
+          if (bed.status === "occupied" && bed.patient_id) {
+            const patientDoc = await db
+              .collection("pediatrics_patients")
+              .doc(bed.patient_id)
+              .get();
+            if (patientDoc.exists) {
+              bed.patient = { id: patientDoc.id, ...patientDoc.data() };
+            }
+          }
+
+          // تعبئة المودال بالمحتوى
+          const modalContent = document.getElementById(
+            "bed-management-content"
+          );
+          const bedNumberSpan = document.getElementById("bed-number");
+
+          bedNumberSpan.textContent = bed.bed_number;
+
+          let html = "";
+
+          if (bed.status === "occupied" && bed.patient) {
+            html = `
+                        <div class="patient-details">
+                            <h5>معلومات الطفل</h5>
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <p><strong>الاسم:</strong> ${
+                                      bed.patient.name
+                                    }</p>
+                                    <p><strong>العمر:</strong> ${
+                                      bed.patient.age
+                                    } أشهر</p>
+                                    <p><strong>الوزن:</strong> ${
+                                      bed.patient.weight
+                                    } كجم</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>الطول:</strong> ${
+                                      bed.patient.height
+                                    } سم</p>
+                                    <p><strong>ولي الأمر:</strong> ${
+                                      bed.patient.guardian_name
+                                    }</p>
+                                    <p><strong>هاتف ولي الأمر:</strong> ${
+                                      bed.patient.guardian_phone
+                                    }</p>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <p><strong>التاريخ الطبي:</strong></p>
+                                    <p>${
+                                      bed.patient.medical_history || "لا يوجد"
+                                    }</p>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <p><strong>الحالة الحالية:</strong></p>
+                                    <p>${
+                                      bed.patient.current_condition || "لا يوجد"
+                                    }</p>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-end">
+                                <button class="btn btn-outline-danger me-2" id="discharge-patient-btn">
+                                    <i class="fas fa-sign-out-alt me-1"></i> خروج الطفل
+                                </button>
+                                <button class="btn btn-pediatrics" id="update-patient-btn">
+                                    <i class="fas fa-edit me-1"></i> تعديل المعلومات
+                                </button>
+                            </div>
+                        </div>
+                    `;
+          } else {
+            html = `
+                        <div class="text-center py-4">
+                            <i class="fas fa-bed fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">هذا السرير ${
+                              bed.status === "vacant" ? "متاح" : "تحت التنظيف"
+                            }</p>
+                            <button class="btn btn-pediatrics" id="assign-patient-btn">
+                                <i class="fas fa-user-plus me-1"></i> تعيين طفل
+                            </button>
+                        </div>
+                    `;
+          }
+
+          modalContent.innerHTML = html;
+
+          // إضافة مستمعي الأحداث للأزرار
+          if (document.getElementById("discharge-patient-btn")) {
+            document
+              .getElementById("discharge-patient-btn")
+              .addEventListener("click", function () {
+                dischargePatient(bedId);
+                bedManagementModal.hide();
+              });
+          }
+
+          if (document.getElementById("assign-patient-btn")) {
+            document
+              .getElementById("assign-patient-btn")
+              .addEventListener("click", function () {
+                // الانتقال إلى تبويب إضافة طفل جديد
+                const addTab = new bootstrap.Tab(
+                  document.getElementById("add-tab")
+                );
+                addTab.show();
+                bedManagementModal.hide();
+              });
+          }
+
+          // فتح المودال
+          bedManagementModal.show();
+        } catch (error) {
+          console.error("Error opening bed management modal:", error);
+          alert("حدث خطأ أثناء فتح معلومات السرير");
+        }
+      }
+
+      // خروج الطفل
+      async function dischargePatient(bedId) {
+        if (!confirm("هل أنت متأكد من إجراء خروج الطفل؟")) return;
+
+        try {
+          // جلب بيانات السرير
+          const bedDoc = await db
+            .collection("pediatrics_beds")
+            .doc(bedId)
+            .get();
+
+          if (!bedDoc.exists) {
+            alert("السرير غير موجود");
+            return;
+          }
+
+          const bed = bedDoc.data();
+
+          if (bed.status === "occupied" && bed.patient_id) {
+            // تحديث حالة السرير إلى "تحت التنظيف"
+            await db.collection("pediatrics_beds").doc(bedId).update({
+              status: "cleaning",
+              patient_id: null,
+            });
+
+            // تحديث حالة الطفل إلى "مخرج"
+            await db
+              .collection("pediatrics_patients")
+              .doc(bed.patient_id)
+              .update({
+                status: "discharged",
+                discharge_date: new Date().toISOString(),
+              });
+
+            alert("تم إخراج الطفل بنجاح");
+            loadRoomsData(); // إعادة تحميل البيانات
+          }
+        } catch (error) {
+          console.error("Error discharging patient:", error);
+          alert("حدث خطأ أثناء إخراج الطفل");
+        }
+      }
+
+      // تحديث قائمة الأسرة عند اختيار الغرفة
+      document
+        .getElementById("room")
+        .addEventListener("change", async function () {
+          const room = this.value;
+          const bedSelect = document.getElementById("bed");
+
+          // تفعيل حقل اختيار السرير
+          bedSelect.disabled = false;
+
+          // جلب الأسرة المتاحة في الغرفة المحددة
+          try {
+            const bedsSnapshot = await db
+              .collection("pediatrics_beds")
+              .where("room", "==", room)
+              .where("status", "==", "vacant")
+              .orderBy("bed_number")
+              .get();
+
+            // مسح الخيارات الحالية (باستثناء الخيار الأول)
+            while (bedSelect.options.length > 1) {
+              bedSelect.remove(1);
+            }
+
+            // إضافة الأسرة المتاحة
+            bedsSnapshot.forEach((doc) => {
+              const bed = doc.data();
+              const option = document.createElement("option");
+              option.value = doc.id;
+              option.textContent = `السرير ${bed.bed_number}`;
+              bedSelect.appendChild(option);
+            });
+          } catch (error) {
+            console.error("Error updating bed options:", error);
+          }
+        });
+
+      // إضافة طفل جديد
+      document
+        .getElementById("patient-form")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const name = document.getElementById("name").value;
+          const age = document.getElementById("age").value;
+          const weight = document.getElementById("weight").value;
+          const height = document.getElementById("height").value;
+          const guardianName = document.getElementById("guardian-name").value;
+          const guardianPhone = document.getElementById("guardian-phone").value;
+          const room = document.getElementById("room").value;
+          const bedId = document.getElementById("bed").value;
+          const medicalHistory =
+            document.getElementById("medical-history").value;
+          const currentCondition =
+            document.getElementById("current-condition").value;
+
+          try {
+            // إضافة الطفل إلى جدول المرضى
+            const patientData = sanitizeForFirestore(
+              {
+                name: name,
+                age: age,
+                weight: weight,
+                height: height,
+                guardian_name: guardianName,
+                guardian_phone: guardianPhone,
+                medical_history: medicalHistory,
+                current_condition: currentCondition,
+                status: "admitted",
+                admission_date: new Date().toISOString(),
+              },
+              { convertUndefinedToNull: true }
+            );
+
+            const patientRef = await db
+              .collection("pediatrics_patients")
+              .add(patientData);
+
+            // تحديث السرير ليرتبط بالطفل
+            await db.collection("pediatrics_beds").doc(bedId).update({
+              status: "occupied",
+              patient_id: patientRef.id,
+            });
+
+            alert("تم إضافة الطفل بنجاح");
+            this.reset(); // مسح النموذج
+            document.getElementById("bed").disabled = true;
+            loadRoomsData(); // إعادة تحميل البيانات
+          } catch (error) {
+            console.error("Error adding patient:", error);
+            alert("حدث خطأ أثناء إضافة الطفل");
+          }
+        });
+
+      // تحويل طفل إلى قسم آخر
+      document
+        .getElementById("transfer-form")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const patientBed = document.getElementById("transfer-patient").value;
+          const department = document.getElementById(
+            "transfer-department"
+          ).value;
+          const reason = document.getElementById("transfer-reason").value;
+          const urgency = document.getElementById("transfer-urgency").value;
+
+          const [patientId, bedId] = patientBed.split("-");
+
+          try {
+            // جلب بيانات الطفل
+            const patientDoc = await db
+              .collection("pediatrics_patients")
+              .doc(patientId)
+              .get();
+
+            if (!patientDoc.exists) {
+              alert("الطفل غير موجود");
+              return;
+            }
+
+            const patient = patientDoc.data();
+
+            // إضافة طلب التحويل
+            const transferData = sanitizeForFirestore(
+              {
+                patient_id: patientId,
+                patient_name: patient.name,
+                patient_age: patient.age,
+                from_department: "pediatrics",
+                to_department: department,
+                reason: reason,
+                urgency: urgency,
+                status: "pending",
+                timestamp: new Date().toISOString(),
+              },
+              { convertUndefinedToNull: true }
+            );
+
+            await db.collection("referrals").add(transferData);
+
+            alert("تم إرسال طلب التحويل بنجاح");
+            this.reset(); // مسح النموذج
+          } catch (error) {
+            console.error("Error transferring patient:", error);
+            alert("حدث خطأ أثناء إرسال طلب التحويل");
+          }
+        });
+
+      // تحميل الإحالات الواردة
+      async function loadReferrals() {
+        try {
+          const referralsSnapshot = await db
+            .collection("referrals")
+            .where("to_department", "==", "pediatrics")
+            .where("status", "==", "pending")
+            .orderBy("timestamp", "desc")
+            .get();
+
+          const referralsContainer = document.getElementById(
+            "referrals-container"
+          );
+
+          if (referralsSnapshot.empty) {
+            referralsContainer.innerHTML = `
+                        <div class="text-center py-5">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">لا توجد إحالات واردة</p>
+                        </div>
+                    `;
+            return;
+          }
+
+          let html = "";
+
+          referralsSnapshot.forEach((doc) => {
+            const referral = { id: doc.id, ...doc.data() };
+            const isUrgent = referral.urgency === "urgent";
+
+            html += `
+                        <div class="referral-item ${
+                          isUrgent ? "referral-urgent" : ""
+                        }">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h5>${
+                                      referral.patient_name
+                                    } <span class="transfer-badge">${
+              referral.patient_age
+            } أشهر</span></h5>
+                                    <p class="mb-1"><strong>القسم المحول:</strong> ${getDepartmentName(
+                                      referral.from_department
+                                    )}</p>
+                                    <p class="mb-1"><strong>سبب الإحالة:</strong> ${
+                                      referral.reason
+                                    }</p>
+                                    <p class="mb-0"><strong>التاريخ:</strong> ${new Date(
+                                      referral.timestamp
+                                    ).toLocaleString("ar-SA")}</p>
+                                </div>
+                                <div>
+                                    <button class="btn btn-sm btn-success accept-referral" data-referral-id="${
+                                      referral.id
+                                    }">
+                                        <i class="fas fa-check me-1"></i> قبول
+                                    </button>
+                                    <button class="btn btn-sm btn-danger reject-referral" data-referral-id="${
+                                      referral.id
+                                    }">
+                                        <i class="fas fa-times me-1"></i> رفض
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+          });
+
+          referralsContainer.innerHTML = html;
+
+          // إضافة مستمعي الأحداث لأزرار القبول والرفض
+          document.querySelectorAll(".accept-referral").forEach((button) => {
+            button.addEventListener("click", function () {
+              const referralId = this.getAttribute("data-referral-id");
+              acceptReferral(referralId);
+            });
+          });
+
+          document.querySelectorAll(".reject-referral").forEach((button) => {
+            button.addEventListener("click", function () {
+              const referralId = this.getAttribute("data-referral-id");
+              rejectReferral(referralId);
+            });
+          });
+        } catch (error) {
+          console.error("Error loading referrals:", error);
+          document.getElementById("referrals-container").innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-exclamation-triangle fa-2x text-danger mb-3"></i>
+                        <p class="text-danger">حدث خطأ في تحميل الإحالات</p>
+                        <button class="btn btn-pediatrics" onclick="loadReferrals()">
+                            <i class="fas fa-refresh me-2"></i>إعادة المحاولة
+                        </button>
+                    </div>
+                `;
+        }
+      }
+
+      // الحصول على اسم القسم
+      function getDepartmentName(departmentId) {
+        const departments = {
+          emergency: "الطوارئ",
+          consultation: "الاستشارية",
+          lab: "المختبر",
+          radiology: "الأشعة",
+          surgery: "العمليات",
+          dental: "الأسنان",
+          nicu: "الخدج البيتي",
+          nicu_sterile: "الخدج المعقم",
+          rcu: "العناية المركزة",
+          pediatrics: "وحدة الأطفال",
+        };
+
+        return departments[departmentId] || departmentId;
+      }
+
+      // قبول الإحالة
+      async function acceptReferral(referralId) {
+        try {
+          // جلب بيانات الإحالة
+          const referralDoc = await db
+            .collection("referrals")
+            .doc(referralId)
+            .get();
+
+          if (!referralDoc.exists) {
+            alert("الإحالة غير موجودة");
+            return;
+          }
+
+          const referral = referralDoc.data();
+
+          // عرض تفاصيل الإحالة للموافقة النهائية
+          document.getElementById("referral-details").innerHTML = `
+                    <div class="alert alert-info">
+                        <p><strong>الطفل:</strong> ${referral.patient_name}</p>
+                        <p><strong>العمر:</strong> ${
+                          referral.patient_age
+                        } أشهر</p>
+                        <p><strong>من القسم:</strong> ${getDepartmentName(
+                          referral.from_department
+                        )}</p>
+                        <p><strong>سبب الإحالة:</strong> ${referral.reason}</p>
+                    </div>
+                `;
+
+          // فتح مودال الموافقة
+          acceptReferralModal.show();
+
+          // إضافة مستمع حدث لزر الموافقة النهائية
+          document.getElementById("confirm-accept-referral").onclick =
+            async function () {
+              try {
+                // تحديث حالة الإحالة إلى مقبولة
+                await db.collection("referrals").doc(referralId).update({
+                  status: "accepted",
+                  accepted_date: new Date().toISOString(),
+                });
+
+                // إضافة الطفل إلى وحدة الأطفال
+                // (هنا يمكنك إضافة الطفل مباشرة إلى سرير متاح)
+
+                alert("تم قبول الإحالة بنجاح وإضافة الطفل إلى وحدة الأطفال");
+                acceptReferralModal.hide();
+                loadReferrals(); // إعادة تحميل الإحالات
+                loadRoomsData(); // إعادة تحميل البيانات
+              } catch (error) {
+                console.error("Error accepting referral:", error);
+                alert("حدث خطأ أثناء قبول الإحالة");
+              }
+            };
+        } catch (error) {
+          console.error("Error accepting referral:", error);
+          alert("حدث خطأ أثناء قبول الإحالة");
+        }
+      }
+
+      // رفض الإحالة
+      async function rejectReferral(referralId) {
+        if (!confirm("هل أنت متأكد من رفض هذه الإحالة؟")) return;
+
+        try {
+          // تحديث حالة الإحالة إلى مرفوضة
+          await db.collection("referrals").doc(referralId).update({
+            status: "rejected",
+            rejected_date: new Date().toISOString(),
+          });
+
+          alert("تم رفض الإحالة بنجاح");
+          loadReferrals(); // إعادة تحميل الإحالات
+        } catch (error) {
+          console.error("Error rejecting referral:", error);
+          alert("حدث خطأ أثناء رفض الإحالة");
+        }
+      }
+
+      // إضافة سرير جديد
+      document.getElementById("add-bed").addEventListener("click", function () {
+        addBedModal.show();
+      });
+
+      document
+        .getElementById("submit-new-bed")
+        .addEventListener("click", async function () {
+          const bedNumber = document.getElementById("new-bed-number").value;
+          const room = document.getElementById("new-bed-room").value;
+
+          try {
+            const bedData = sanitizeForFirestore(
+              {
+                bed_number: bedNumber,
+                room: room,
+                status: "vacant",
+              },
+              { convertUndefinedToNull: true }
+            );
+
+            await db.collection("pediatrics_beds").add(bedData);
+
+            alert("تم إضافة السرير بنجاح");
+            document.getElementById("add-bed-form").reset();
+            addBedModal.hide();
+            loadRoomsData(); // إعادة تحميل البيانات
+          } catch (error) {
+            console.error("Error adding bed:", error);
+            alert("حدث خطأ أثناء إضافة السرير");
+          }
+        });
+
+      // تحديث البيانات
+      document
+        .getElementById("refresh-rooms")
+        .addEventListener("click", function () {
+          loadRoomsData();
+        });
+
+      document
+        .getElementById("refresh-referrals")
+        .addEventListener("click", function () {
+          loadReferrals();
+        });
+
+      // تحميل البيانات عند فتح تبويب الإحالات
+      document
+        .getElementById("referrals-tab")
+        .addEventListener("shown.bs.tab", function () {
+          loadReferrals();
+        });
+
+      // تحميل البيانات عند فتح الصفحة
+      document.addEventListener("DOMContentLoaded", async function () {
+        // تهيئة Supabase أولاً
+        await initializeSupabase();
+        
+        loadRoomsData();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة مستشفى - قسم صالة الولادة</title>
+    <!-- ربط Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- ربط خطوط Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- ربط Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- ربط Supabase -->
+    <script type="module" src="supabase-integration.js"></script>
+
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --secondary: #6c757d;
+            --success: #198754;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #0dcaf0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --delivery-primary: #e83e8c;
+            --delivery-secondary: #20c997;
+            --sidebar-width: 250px;
+            --sidebar-collapsed-width: 70px;
+        }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            transition: margin-right 0.3s;
+        }
+        
+        /* الشريط الجانبي */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100vh;
+            width: var(--sidebar-width);
+            background: linear-gradient(135deg, var(--delivery-primary), #d91a72);
+            color: white;
+            transition: width 0.3s;
+            z-index: 1000;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            overflow-x: hidden;
+        }
+        
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+        
+        .sidebar-header {
+            padding: 20px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .sidebar-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .sidebar-header h3 {
+            display: none;
+        }
+        
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        .sidebar-menu {
+            padding: 15px 0;
+        }
+        
+        .sidebar-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-right: 3px solid white;
+        }
+        
+        .sidebar-icon {
+            margin-left: 10px;
+            font-size: 1.2rem;
+            min-width: 25px;
+            text-align: center;
+        }
+        
+        .sidebar-text {
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .sidebar-text {
+            display: none;
+        }
+        
+        .main-content {
+            margin-right: var(--sidebar-width);
+            transition: margin-right 0.3s;
+        }
+        
+        .main-content.expanded {
+            margin-right: var(--sidebar-collapsed-width);
+        }
+        
+        .delivery-header {
+            background: linear-gradient(135deg, var(--delivery-primary), #d91a72);
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .delivery-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .delivery-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .patient-table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .btn-delivery {
+            background-color: var(--delivery-primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-delivery:hover {
+            background-color: #d91a72;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-control, .form-select {
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(232, 62, 140, 0.2);
+            border-color: var(--delivery-primary);
+        }
+        
+        .section-title {
+            position: relative;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 60px;
+            height: 4px;
+            background: var(--delivery-primary);
+            border-radius: 2px;
+        }
+        
+        .delivery-stage {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+        }
+        
+        .stage-active {
+            background: #e8f4fd;
+            border-left: 4px solid var(--info);
+        }
+        
+        .stage-completed {
+            background: #e8f7f0;
+            border-left: 4px solid var(--success);
+        }
+        
+        @media (max-width: 768px) {
+            .stats-number {
+                font-size: 2rem;
+            }
+            
+            .sidebar {
+                width: var(--sidebar-collapsed-width);
+            }
+            
+            .sidebar:not(.collapsed) {
+                width: var(--sidebar-width);
+            }
+            
+            .main-content {
+                margin-right: var(--sidebar-collapsed-width);
+            }
+            
+            .main-content.expanded {
+                margin-right: var(--sidebar-width);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- الشريط الجانبي -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>أقسام المستشفى</h3>
+            <button class="toggle-btn" id="sidebar-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <div class="sidebar-menu">
+            <a href="index.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-ambulance"></i></span>
+                <span class="sidebar-text">قسم الطوارئ</span>
+            </a>
+            <a href="consultation.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-stethoscope"></i></span>
+                <span class="sidebar-text">قسم الاستشارية</span>
+            </a>
+            <a href="lab.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-flask"></i></span>
+                <span class="sidebar-text">قسم المختبر</span>
+            </a>
+            <a href="delivery-room.html" class="sidebar-item active">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">صالة الولادة</span>
+            </a>
+            <a href="blood-bank.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+                <span class="sidebar-text">مصرف الدم</span>
+            </a>
+            <a href="nicu.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">قسم الخدج البيتي</span>
+            </a>
+            <a href="nicu_sterile.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-shield-alt"></i></span>
+                <span class="sidebar-text">قسم الخدج المعقم</span>
+            </a>
+                 <a href="pediatrics-unit.html" class="sidebar-item active">
+                <span class="sidebar-icon"><i class="fas fa-child"></i></span>
+                <span class="sidebar-text">وحدة الأطفال</span>
+            </a>
+            <a href="obstetrics-wards.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">قسم ردهات النسائية</span>
+            </a>
+            <a href="rcu.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+                <span class="sidebar-text">العناية المركزة</span>
+            </a>
+            <a href="radiology.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-x-ray"></i></span>
+                <span class="sidebar-text">قسم الأشعة</span>
+            </a>
+            <a href="dental.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-tooth"></i></span>
+                <span class="sidebar-text">وحدة الأسنان</span>
+            </a>
+           <a href="surgery.html" class="sidebar-item active">
+                <span class="sidebar-icon"><i class="fas fa-syringe"></i></span>
+                <span class="sidebar-text">قسم العمليات</span>
+            </a> 
+<a href="blood-bank.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+    <span class="sidebar-text">مصرف الدم</span>
+</a>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-content" id="main-content">
+        <!-- الهيدر -->
+        <header class="delivery-header">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-baby fa-3x me-3"></i>
+                        <div>
+                            <h1 class="h2 mb-0">مستشفى النسائية والاطفال التعليمي</h1>
+                            <p class="mb-0">نظام إدارة قسم صالة الولادة</p>
+                        </div>
+                    </div>
+                    <div class="d-flex">
+                        <div class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded me-2">
+                            <i class="fas fa-clock me-2"></i>
+                            <span id="current-time">00:00:00</span>
+                        </div>
+                        <div class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded">
+                            <i class="fas fa-calendar me-2"></i>
+                            <span id="current-date">--/--/----</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="container my-4">
+            <div class="row">
+                <!-- الإحصائيات -->
+                <div class="col-md-3 mb-4">
+                    <div class="delivery-card stats-card bg-white">
+                        <i class="fas fa-female fa-2x text-primary mb-2"></i>
+                        <h3 class="stats-number" id="total-patients">0</h3>
+                        <p class="text-muted">إجمالي الحالات</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="delivery-card stats-card bg-white">
+                        <i class="fas fa-procedures fa-2x text-warning mb-2"></i>
+                        <h3 class="stats-number" id="active-deliveries">0</h3>
+                        <p class="text-muted">ولادات نشطة</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="delivery-card stats-card bg-white">
+                        <i class="fas fa-baby fa-2x text-info mb-2"></i>
+                        <h3 class="stats-number" id="delivered-today">0</h3>
+                        <p class="text-muted">تمت الولادة اليوم</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="delivery-card stats-card bg-white">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                        <h3 class="stats-number" id="completed-cases">0</h3>
+                        <p class="text-muted">حالات مكتملة</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="add-tab" data-bs-toggle="tab" data-bs-target="#add" type="button" role="tab">إضافة حالة ولادة</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="list-tab" data-bs-toggle="tab" data-bs-target="#list" type="button" role="tab">قائمة الحالات</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="monitor-tab" data-bs-toggle="tab" data-bs-target="#monitor" type="button" role="tab">مراقبة الولادات</button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="myTabContent">
+                        <!-- نموذج إضافة حالة ولادة -->
+                        <div class="tab-pane fade show active" id="add" role="tabpanel">
+                            <div class="delivery-card bg-white p-4">
+                                <h3 class="section-title">إضافة حالة ولادة جديدة</h3>
+                                <form id="delivery-form">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="name" class="form-label">اسم المريضة</label>
+                                            <input type="text" class="form-control" id="name" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="age" class="form-label">العمر</label>
+                                            <input type="number" class="form-control" id="age" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="file-number" class="form-label">رقم الملف</label>
+                                            <input type="text" class="form-control" id="file-number" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="gestational-age" class="form-label">عمر الحمل (أسبوع)</label>
+                                            <input type="number" class="form-control" id="gestational-age" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="delivery-type" class="form-label">نوع الولادة المتوقع</label>
+                                            <select class="form-select" id="delivery-type" required>
+                                                <option value="" selected disabled>اختر نوع الولادة</option>
+                                                <option value="طبيعي">طبيعي</option>
+                                                <option value="قيصري">قيصري</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="doctor" class="form-label">الطبيب المسؤول</label>
+                                            <input type="text" class="form-control" id="doctor" required>
+                                        </div>
+                                        <div class="col-12 mb-3">
+                                            <label for="notes" class="form-label">ملاحظات</label>
+                                            <textarea class="form-control" id="notes" rows="3"></textarea>
+                                        </div>
+                                        <div class="col-12">
+                                            <button type="submit" class="btn btn-delivery">
+                                                <i class="fas fa-plus-circle me-2"></i> إضافة الحالة
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <!-- قائمة الحالات -->
+                        <div class="tab-pane fade" id="list" role="tabpanel">
+                            <div class="delivery-card bg-white p-4">
+                                <h3 class="section-title">قائمة حالات الولادة</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>اسم المريضة</th>
+                                                <th>العمر</th>
+                                                <th>رقم الملف</th>
+                                                <th>عمر الحمل</th>
+                                                <th>نوع الولادة</th>
+                                                <th>الطبيب</th>
+                                                <th>الحالة</th>
+                                                <th>وقت التسجيل</th>
+                                                <th>الإجراءات</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="delivery-table-body">
+                                            <!-- سيتم ملء هذا الجدول من خلال JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- مراقبة الولادات -->
+                        <div class="tab-pane fade" id="monitor" role="tabpanel">
+                            <div class="delivery-card bg-white p-4">
+                                <h3 class="section-title">مراقبة حالات الولادة النشطة</h3>
+                                <div id="active-deliveries-container">
+                                    <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- التذييل -->
+        <footer style="background-color: #d91a72; color: white;" class="py-4 mt-5">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>مستشفى النسائية والاطفال التعليمي</h5>
+                        <p>قسم صالة الولادة - رعاية متكاملة للأم والطفل</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <p>© 2025 نظام إدارة المستشفى. جميع الحقوق محفوظة.</p>
+                        <p>قسم صالة الولادة - الإصدار 1.0</p>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Bootstrap & Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // إدارة الشريط الجانبي
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('main-content');
+        const toggleBtn = document.getElementById('sidebar-toggle');
+        
+        // التحقق من حالة الشريط في localStorage
+        const isSidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        
+        if (isSidebarCollapsed) {
+            sidebar.classList.add('collapsed');
+            mainContent.classList.add('expanded');
+            toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+        }
+        
+        toggleBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+            
+            // حفظ الحالة في localStorage
+            const isCollapsed = sidebar.classList.contains('collapsed');
+            localStorage.setItem('sidebarCollapsed', isCollapsed);
+            
+            // تغيير الأيقونة
+            if (isCollapsed) {
+                toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+            } else {
+                toggleBtn.innerHTML = '<i class="fas fa-times"></i>';
+            }
+        });
+        
+        // متغيرات Supabase
+        let supabaseClient = null;
+        let useSupabase = false;
+        
+        // تهيئة Supabase
+        async function initializeSupabase() {
+            try {
+                if (window.SupabaseAPI) {
+                    supabaseClient = window.SupabaseAPI;
+                    useSupabase = true;
+                    console.log('✅ تم ربط Supabase بنجاح - غرفة الولادة');
+                    showNotification('تم ربط قاعدة البيانات بنجاح', 'success');
+                } else {
+                    console.log('⚠️ Supabase غير متاح، سيتم استخدام Firebase');
+                    useSupabase = false;
+                }
+            } catch (error) {
+                console.error('خطأ في تهيئة Supabase:', error);
+                useSupabase = false;
+            }
+        }
+        
+        // دالة عرض الإشعارات
+        function showNotification(message, type = 'info') {
+            const alertClass = {
+                'success': 'alert-success',
+                'error': 'alert-danger',
+                'warning': 'alert-warning',
+                'info': 'alert-info'
+            }[type] || 'alert-info';
+            
+            const notification = `
+                <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; left: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', notification);
+            
+            // إزالة الإشعار تلقائياً بعد 5 ثوان
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                if (alerts.length > 0) {
+                    alerts[alerts.length - 1].remove();
+                }
+            }, 5000);
+        }
+        
+        // تحديث الوقت والتاريخ
+const firebaseConfig = {
+  apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+  authDomain: "salam-17ac4.firebaseapp.com",
+  projectId: "salam-17ac4",
+  storageBucket: "salam-17ac4.firebasestorage.app",
+  messagingSenderId: "265100802087",
+  appId: "1:265100802087:web:8249484dee40b241bdb602"
+};
+        
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+        
+        // تهيئة Supabase
+        initializeSupabase();
+
+        // إضافة حالة ولادة جديدة
+        document.getElementById('delivery-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const age = document.getElementById('age').value;
+            const fileNumber = document.getElementById('file-number').value;
+            const gestationalAge = document.getElementById('gestational-age').value;
+            const deliveryType = document.getElementById('delivery-type').value;
+            const doctor = document.getElementById('doctor').value;
+            const notes = document.getElementById('notes').value;
+            
+            // إضافة الحالة إلى Supabase
+            const { data, error } = await supabase
+                .from('delivery_cases')
+                .insert([
+                    { 
+                        name: name,
+                        age: age,
+                        file_number: fileNumber,
+                        gestational_age: gestationalAge,
+                        delivery_type: deliveryType,
+                        doctor: doctor,
+                        notes: notes,
+                        status: 'قيد الانتظار',
+                        created_at: new Date()
+                    }
+                ]);
+            
+            if (error) {
+                console.error("Error adding delivery case: ", error);
+                alert('حدث خطأ أثناء إضافة الحالة. يرجى المحاولة مرة أخرى.');
+            } else {
+                alert('تم إضافة حالة الولادة بنجاح!');
+                document.getElementById('delivery-form').reset();
+                loadDeliveryCases(); // إعادة تحميل قائمة الحالات
+            }
+        });
+        
+        // تحميل قائمة حالات الولادة من Supabase
+        async function loadDeliveryCases() {
+            const deliveryTable = document.getElementById('delivery-table-body');
+            deliveryTable.innerHTML = '<tr><td colspan="9" class="text-center">جاري تحميل البيانات...</td></tr>';
+            
+            const { data: deliveries, error } = await supabase
+                .from('delivery_cases')
+                .select('*')
+                .order('created_at', { ascending: false });
+            
+            if (error) {
+                console.error("Error getting delivery cases: ", error);
+                deliveryTable.innerHTML = '<tr><td colspan="9" class="text-center">حدث خطأ في تحميل البيانات</td></tr>';
+                return;
+            }
+            
+            deliveryTable.innerHTML = '';
+            let totalPatients = 0;
+            let activeDeliveries = 0;
+            let deliveredToday = 0;
+            let completedCases = 0;
+            
+            deliveries.forEach(delivery => {
+                totalPatients++;
+                
+                // تحديث الإحصائيات
+                if (delivery.status === 'قيد الولادة') activeDeliveries++;
+                if (delivery.status === 'تمت الولادة') {
+                    completedCases++;
+                    // التحقق إذا كانت الولادة اليوم
+                    const deliveryDate = new Date(delivery.updated_at || delivery.created_at);
+                    const today = new Date();
+                    if (deliveryDate.toDateString() === today.toDateString()) {
+                        deliveredToday++;
+                    }
+                }
+                
+                // إنشاء صف في الجدول
+                const row = document.createElement('tr');
+                
+                // تنسيق الحالة
+                let statusBadge = '';
+                if (delivery.status === 'قيد الانتظار') {
+                    statusBadge = '<span class="badge bg-secondary">قيد الانتظار</span>';
+                } else if (delivery.status === 'قيد الولادة') {
+                    statusBadge = '<span class="badge bg-primary">قيد الولادة</span>';
+                } else {
+                    statusBadge = '<span class="badge bg-success">تمت الولادة</span>';
+                }
+                
+                // تنسيق الوقت
+                const date = delivery.created_at ? new Date(delivery.created_at) : new Date();
+                const timeStr = date.toLocaleTimeString('ar-SA');
+                
+                row.innerHTML = `
+                    <td>${delivery.name}</td>
+                    <td>${delivery.age}</td>
+                    <td>${delivery.file_number}</td>
+                    <td>${delivery.gestational_age} أسبوع</td>
+                    <td>${delivery.delivery_type}</td>
+                    <td>${delivery.doctor}</td>
+                    <td>${statusBadge}</td>
+                    <td>${timeStr}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary update-status" data-id="${delivery.id}" data-status="${delivery.status}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-info view-details" data-id="${delivery.id}">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger delete-case" data-id="${delivery.id}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                deliveryTable.appendChild(row);
+            });
+            
+            // تحديث الإحصائيات
+            document.getElementById('total-patients').textContent = totalPatients;
+            document.getElementById('active-deliveries').textContent = activeDeliveries;
+            document.getElementById('delivered-today').textContent = deliveredToday;
+            document.getElementById('completed-cases').textContent = completedCases;
+            
+            // إضافة معالجات الأحداث للأزرار
+            document.querySelectorAll('.update-status').forEach(button => {
+                button.addEventListener('click', async function() {
+                    const caseId = this.getAttribute('data-id');
+                    const currentStatus = this.getAttribute('data-status');
+                    
+                    let newStatus;
+                    if (currentStatus === 'قيد الانتظار') newStatus = 'قيد الولادة';
+                    else if (currentStatus === 'قيد الولادة') newStatus = 'تمت الولادة';
+                    else newStatus = 'قيد الانتظار';
+                    
+                    const { error } = await supabase
+                        .from('delivery_cases')
+                        .update({ status: newStatus, updated_at: new Date() })
+                        .eq('id', caseId);
+                    
+                    if (error) {
+                        console.error("Error updating delivery case: ", error);
+                        alert('حدث خطأ أثناء تحديث حالة الولادة. يرجى المحاولة مرة أخرى.');
+                    } else {
+                        alert('تم تحديث حالة الولادة بنجاح!');
+                        loadDeliveryCases();
+                    }
+                });
+            });
+            
+            document.querySelectorAll('.delete-case').forEach(button => {
+                button.addEventListener('click', async function() {
+                    const caseId = this.getAttribute('data-id');
+                    
+                    if (confirm('هل أنت متأكد من حذف هذه الحالة؟')) {
+                        const { error } = await supabase
+                            .from('delivery_cases')
+                            .delete()
+                            .eq('id', caseId);
+                        
+                        if (error) {
+                            console.error("Error deleting delivery case: ", error);
+                            alert('حدث خطأ أثناء حذف الحالة. يرجى المحاولة مرة أخرى.');
+                        } else {
+                            alert('تم حذف الحالة بنجاح!');
+                            loadDeliveryCases();
+                        }
+                    }
+                });
+            });
+            
+            if (totalPatients === 0) {
+                deliveryTable.innerHTML = '<tr><td colspan="9" class="text-center">لا توجد بيانات</td></tr>';
+            }
+        }
+        
+        // تحميل الحالات عند تحميل الصفحة
+        loadDeliveryCases();
+    </script>
+</body>
+</html>

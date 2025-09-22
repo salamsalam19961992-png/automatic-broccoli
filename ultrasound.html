@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة مستشفى - قسم السونار</title>
+    <!-- ربط Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- ربط خطوط Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- ربط Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- ربط Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- ربط Supabase -->
+    <script type="module" src="supabase-integration.js"></script>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --secondary: #6c757d;
+            --success: #198754;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #0dcaf0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --ultrasound-primary: #8e44ad;
+            --ultrasound-secondary: #6c3483;
+            --sidebar-width: 250px;
+            --sidebar-collapsed-width: 70px;
+        }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            transition: margin-right 0.3s;
+        }
+        
+        /* الشريط الجانبي */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100vh;
+            width: var(--sidebar-width);
+            background: linear-gradient(135deg, #8e44ad, #6c3483);
+            color: white;
+            transition: width 0.3s;
+            z-index: 1000;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            overflow-x: hidden;
+        }
+        
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+        
+        .sidebar-header {
+            padding: 20px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .sidebar-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .sidebar-header h3 {
+            display: none;
+        }
+        
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        .sidebar-menu {
+            padding: 15px 0;
+        }
+        
+        .sidebar-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-right: 3px solid white;
+        }
+        
+        .sidebar-icon {
+            margin-left: 10px;
+            font-size: 1.2rem;
+            min-width: 25px;
+            text-align: center;
+        }
+        
+        .sidebar-text {
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .sidebar-text {
+            display: none;
+        }
+        
+        .main-content {
+            margin-right: var(--sidebar-width);
+            transition: margin-right 0.3s;
+        }
+        
+        .main-content.expanded {
+            margin-right: var(--sidebar-collapsed-width);
+        }
+        
+        /* تعديلات على الهيدر الأصلي */
+        .hospital-header {
+            background: linear-gradient(135deg, var(--ultrasound-primary), var(--ultrasound-secondary));
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        /* إزالة روابط الأقسام من الهيدر الأصلي */
+        .department-link {
+            display: none;
+        }
+        
+        /* باقي الأنماط الأصلية */
+        .ultrasound-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .ultrasound-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .patient-table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .btn-ultrasound {
+            background-color: var(--ultrasound-primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-ultrasound:hover {
+            background-color: var(--ultrasound-secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-tabs .nav-link {
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: var(--secondary);
+            font-weight: 500;
+            padding: 12px 20px;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--ultrasound-primary);
+            border-bottom: 3px solid var(--ultrasound-primary);
+            background: transparent;
+        }
+        
+        .form-control, .form-select {
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(142, 68, 173, 0.2);
+            border-color: var(--ultrasound-primary);
+        }
+        
+        .section-title {
+            position: relative;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 60px;
+            height: 4px;
+            background: var(--ultrasound-primary);
+            border-radius: 2px;
+        }
+        
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .status-pending {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .status-in-progress {
+            background-color: var(--info);
+            color: white;
+        }
+        
+        .status-completed {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .status-cancelled {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .department-filter {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        .department-filter .btn-group .btn {
+            border-radius: 20px;
+            margin-left: 10px;
+        }
+        
+        .department-filter .btn.active {
+            box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* أنماط جديدة لنتائج السونار */
+        .ultrasound-results {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .ultrasound-result-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .ultrasound-result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-normal {
+            color: var(--success);
+            font-weight: bold;
+        }
+        
+        .result-abnormal {
+            color: var(--danger);
+            font-weight: bold;
+        }
+        
+        .result-pending {
+            color: var(--warning);
+            font-weight: bold;
+        }
+        
+        .toggle-results {
+            cursor: pointer;
+            color: var(--ultrasound-primary);
+            font-weight: 500;
+        }
+
+        /* زر إضافة فحص */
+        .btn-add-test {
+            background-color: #9b59b6;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        
+        .btn-add-test:hover {
+            background-color: #8e44ad;
+            transform: translateY(-2px);
+        }
+        
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .gallery-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            height: 150px;
+        }
+        
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .gallery-item-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 5px;
+            text-align: center;
+            font-size: 0.8rem;
+        }
+        
+        /* أنماط جديدة للحالات المستلمة */
+        .case-card {
+            border-left: 4px solid var(--ultrasound-primary);
+            transition: all 0.3s;
+        }
+        
+        .case-card.urgent {
+            border-left-color: var(--danger);
+        }
+        
+        .case-card.emergency {
+            border-left-color: var(--warning);
+        }
+        
+        .case-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .department-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .department-emergency {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .department-consultation {
+            background-color: var(--info);
+            color: white;
+        }
+        
+        .department-operations {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .department-nicu {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .department-pediatrics {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .priority-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .priority-high {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .priority-medium {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .priority-low {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @media (max-width: 768px) {
+            .stats-number {
+                font-size: 2rem;
+            }
+            
+            .department-filter {
+                justify-content: center;
+            }
+            
+            .sidebar {
+                width: var(--sidebar-collapsed-width);
+            }
+            
+            .sidebar:not(.collapsed) {
+                width: var(--sidebar-width);
+            }
+            
+            .main-content {
+                margin-right: var(--sidebar-collapsed-width);
+            }
+            
+            .main-content.expanded {
+                margin-right: var(--sidebar-width);
+            }
+            
+            .image-gallery {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+            
+            .gallery-item {
+                height: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- الشريط الجانبي -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>أقسام المستشفى</h3>
+            <button class="toggle-btn" id="sidebar-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <div class="sidebar-menu">
+            <a href="index.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-ambulance"></i></span>
+                <span class="sidebar-text">قسم الطوارئ</span>
+            </a>
+            <a href="consultation.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-stethoscope"></i></span>
+                <span class="sidebar-text">قسم الاستشارية</span>
+            </a>
+            <a href="lab.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-flask"></i></span>
+                <span class="sidebar-text">قسم المختبر</span>
+            </a>
+            <a href="ultrasound.html" class="sidebar-item active">
+                <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+                <span class="sidebar-text">قسم السونار</span>
+            </a>
+            <a href="nicu.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">قسم الخدج البيتي</span>
+            </a>
+            <a href="nicu_sterile.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-shield-alt"></i></span>
+                <span class="sidebar-text">قسم الخدج المعقم</span>
+            </a>
+            <a href="rcu.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+                <span class="sidebar-text">العناية المركزة</span>
+            </a>
+            <a href="radiology.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-x-ray"></i></span>
+                <span class="sidebar-text">قسم الأشعة</span>
+            </a>
+            <a href="dental.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-tooth"></i></span>
+                <span class="sidebar-text">وحدة الأسنان</span>
+            </a>
+            <a href="operations.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-tooth"></i></span>
+                <span class="sidebar-text">قسم العمليات</span>
+            </a>
+            <a href="delivery-room.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">صالة الولادة</span>
+            </a>
+            <a href="blood-bank.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+                <span class="sidebar-text">مصرف الدم</span>
+            </a>
+            <a href="pediatrics-unit.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-child"></i></span>
+                <span class="sidebar-text">وحدة الأطفال</span>
+            </a>
+            <a href="نظام كامل.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+                <span class="sidebar-text">نظام إدارة المستشفى - الصفحة الرئيسية</span>
+            </a>
+            <a href="obstetrics-wards.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">قسم ردهات النسائية</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-content" id="main-content">
+        <!-- الهيدر -->
+        <header class="hospital-header">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-procedures fa-3x me-3"></i>
+                        <div>
+                            <h1 class="h2 mb-0">مستشفى النسائية والاطفال التعليمي</h1>
+                            <p class="mb-0">نظام إدارة قسم السونار</p>
+                        </div>
+                    </div>
+                    <div class="d-flex">
+                        <div class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded me-2">
+                            <i class="fas fa-clock me-2"></i>
+                            <span id="current-time">00:00:00</span>
+                        </div>
+                        <div class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded">
+                            <i class="fas fa-calendar me-2"></i>
+                            <span id="current-date">--/--/----</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="container my-4">
+            <div class="row">
+                <!-- الإحصائيات -->
+                <div class="col-md-3 mb-4">
+                    <div class="ultrasound-card stats-card bg-white">
+                        <i class="fas fa-clipboard-list fa-2x text-primary mb-2"></i>
+                        <h3 class="stats-number" id="total-requests">0</h3>
+                        <p class="text-muted">إجمالي الطلبات</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="ultrasound-card stats-card bg-white">
+                        <i class="fas fa-hourglass-half fa-2x text-warning mb-2"></i>
+                        <h3 class="stats-number" id="pending-requests">0</h3>
+                        <p class="text-muted">طلبات قيد الانتظار</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="ultrasound-card stats-card bg-white">
+                        <i class="fas fa-procedures fa-2x text-info mb-2"></i>
+                        <h3 class="stats-number" id="in-progress-requests">0</h3>
+                        <p class="text-muted">قيد التنفيذ</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="ultrasound-card stats-card bg-white">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                        <h3 class="stats-number" id="completed-requests">0</h3>
+                        <p class="text-muted">تم الانتهاء</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="requests-tab" data-bs-toggle="tab" data-bs-target="#requests" type="button" role="tab">طلبات السونار</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="results-tab" data-bs-toggle="tab" data-bs-target="#results" type="button" role="tab">نتائج الفحوصات</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="received-cases-tab" data-bs-toggle="tab" data-bs-target="#received-cases" type="button" role="tab">
+                                الحالات المستلمة
+                                <span class="notification-badge" id="new-cases-count" style="display: none;">0</span>
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="myTabContent">
+                        <!-- طلبات السونار -->
+                        <div class="tab-pane fade show active" id="requests" role="tabpanel">
+                            <div class="ultrasound-card bg-white p-4">
+                                <h3 class="section-title">طلبات السونار الواردة</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>اسم المريض</th>
+                                                <th>العمر</th>
+                                                <th>القسم المرسل</th>
+                                                <th>نوع السونار</th>
+                                                <th>الأولوية</th>
+                                                <th>الملاحظات</th>
+                                                <th>الحالة</th>
+                                                <th>تاريخ الطلب</th>
+                                                <th>الإجراءات</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="requests-table-body">
+                                            <!-- سيتم ملء هذا الجدول من خلال JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- نتائج الفحوصات -->
+                        <div class="tab-pane fade" id="results" role="tabpanel">
+                            <div class="ultrasound-card bg-white p-4">
+                                <h3 class="section-title">نتائج فحوصات السونار</h3>
+                                <div class="department-filter">
+                                    <div class="btn-group" role="group" aria-label="فلتر النتائج">
+                                        <button type="button" class="btn btn-outline-primary active" data-status="all">
+                                            <i class="fas fa-list me-1"></i> جميع النتائج
+                                        </button>
+                                        <button type="button" class="btn btn-outline-warning" data-status="pending">
+                                            <i class="fas fa-hourglass-half me-1"></i> قيد الانتظار
+                                        </button>
+                                        <button type="button" class="btn btn-outline-info" data-status="in-progress">
+                                            <i class="fas fa-procedures me-1"></i> قيد التنفيذ
+                                        </button>
+                                        <button type="button" class="btn btn-outline-success" data-status="completed">
+                                            <i class="fas fa-check-circle me-1"></i> مكتملة
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>اسم المريض</th>
+                                                <th>العمر</th>
+                                                <th>القسم المرسل</th>
+                                                <th>نوع السونار</th>
+                                                <th>النتيجة</th>
+                                                <th>التقرير</th>
+                                                <th>طبيب السونار</th>
+                                                <th>الحالة</th>
+                                                <th>تاريخ الفحص</th>
+                                                <th>الإجراءات</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="results-table-body">
+                                            <!-- سيتم ملء هذا الجدول من خلال JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- الحالات المستلمة -->
+                        <div class="tab-pane fade" id="received-cases" role="tabpanel">
+                            <div class="ultrasound-card bg-white p-4">
+                                <h3 class="section-title">الحالات المستلمة من الأقسام</h3>
+                                <div class="department-filter">
+                                    <div class="btn-group" role="group" aria-label="فلتر الحالات">
+                                        <button type="button" class="btn btn-outline-primary active" data-department="all">
+                                            <i class="fas fa-list me-1"></i> جميع الأقسام
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger" data-department="emergency">
+                                            <i class="fas fa-ambulance me-1"></i> الطوارئ
+                                        </button>
+                                        <button type="button" class="btn btn-outline-info" data-department="consultation">
+                                            <i class="fas fa-stethoscope me-1"></i> الاستشارية
+                                        </button>
+                                        <button type="button" class="btn btn-outline-warning" data-department="operations">
+                                            <i class="fas fa-procedures me-1"></i> العمليات
+                                        </button>
+                                        <button type="button" class="btn btn-outline-primary" data-department="nicu">
+                                            <i class="fas fa-baby me-1"></i> الخدج
+                                        </button>
+                                        <button type="button" class="btn btn-outline-success" data-department="pediatrics">
+                                            <i class="fas fa-child me-1"></i> الأطفال
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row" id="received-cases-container">
+                                    <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- التذييل -->
+        <footer style="background-color: #6c3483; color: white;" class="py-4 mt-5">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>مستشفى النسائية والاطفال التعليمي</h5>
+                        <p>قسم السونار - فحوصات دقيقة ونتائج موثوقة</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <p>© 2025 نظام إدارة المستشفى. جميع الحقوق محفوظة.</p>
+                        <p>قسم السونار - الإصدار 1.0</p>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- مودال إضافة نتيجة السونار -->
+    <div class="modal fade" id="addResultModal" tabindex="-1" aria-labelledby="addResultModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addResultModalLabel">إضافة نتيجة فحص السونار</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="ultrasound-result-form">
+                        <input type="hidden" id="request-id">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="patient-name" class="form-label">اسم المريض</label>
+                                <input type="text" class="form-control" id="patient-name" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="patient-age" class="form-label">العمر</label>
+                                <input type="text" class="form-control" id="patient-age" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="ultrasound-type" class="form-label">نوع السونار</label>
+                                <input type="text" class="form-control" id="ultrasound-type" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="referring-department" class="form-label">القسم المرسل</label>
+                                <input type="text" class="form-control" id="referring-department" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="ultrasound-doctor" class="form-label">طبيب السونار</label>
+                                <input type="text" class="form-control" id="ultrasound-doctor" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="ultrasound-result" class="form-label">النتيجة</label>
+                                <select class="form-select" id="ultrasound-result" required>
+                                    <option value="" selected disabled>اختر النتيجة</option>
+                                    <option value="normal">طبيعي</option>
+                                    <option value="abnormal">غير طبيعي</option>
+                                    <option value="inconclusive">غير حاسم</option>
+                                </select>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="ultrasound-report" class="form-label">التقرير</label>
+                                <textarea class="form-control" id="ultrasound-report" rows="5" required></textarea>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="ultrasound-notes" class="form-label">ملاحظات إضافية</label>
+                                <textarea class="form-control" id="ultrasound-notes" rows="3"></textarea>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label">رفع صور السونار (اختياري)</label>
+                                <input type="file" class="form-control" id="ultrasound-images" multiple accept="image/*">
+                                <small class="form-text text-muted">يمكنك رفع أكثر من صورة</small>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-ultrasound" id="submit-ultrasound-result">حفظ النتيجة</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال عرض نتيجة السونار -->
+    <div class="modal fade" id="viewResultModal" tabindex="-1" aria-labelledby="viewResultModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewResultModalLabel">نتيجة فحص السونار</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="result-details">
+                        <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال عرض الحالة المستلمة -->
+    <div class="modal fade" id="viewCaseModal" tabindex="-1" aria-labelledby="viewCaseModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewCaseModalLabel">تفاصيل الحالة المستلمة</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="case-details">
+                        <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                    <button type="button" class="btn btn-ultrasound" id="create-ultrasound-request">إنشاء طلب سونار</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap & Firebase -->
+    <script src="https://salam-17ac4-default-rtdb.firebaseio.com/
+:
+null
+"></script>
+    <script>
+        // إدارة الشريط الجانبي
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('main-content');
+        const toggleBtn = document.getElementById('sidebar-toggle');
+        
+        // التحقق من حالة الشريط في localStorage
+        const isSidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        
+        if (isSidebarCollapsed) {
+            sidebar.classList.add('collapsed');
+            mainContent.classList.add('expanded');
+            toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+        }
+        
+        toggleBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+            
+            // حفظ الحالة في localStorage
+            const isCollapsed = sidebar.classList.contains('collapsed');
+            localStorage.setItem('sidebarCollapsed', isCollapsed);
+            
+            // تغيير الأيقونة
+            if (isCollapsed) {
+                toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+            } else {
+                toggleBtn.innerHTML = '<i class="fas fa-times"></i>';
+            }
+        });
+        
+        // تحديث الوقت والتاريخ
+        function updateDateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ar-GB');
+            const dateStr = now.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            document.getElementById('current-time').textContent = timeStr;
+            document.getElementById('current-date').textContent = dateStr;
+        }
+        
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+        
+        // تهيئة Supabase
+        initializeSupabase();
+        
+        // متغيرات Supabase
+        let supabaseClient = null;
+        let useSupabase = false;
+        
+        // تهيئة Supabase
+        async function initializeSupabase() {
+            try {
+                if (window.SupabaseAPI) {
+                    supabaseClient = window.SupabaseAPI;
+                    useSupabase = true;
+                    console.log('✅ تم ربط Supabase بنجاح - قسم الموجات فوق الصوتية');
+                    showNotification('تم ربط قاعدة البيانات بنجاح', 'success');
+                } else {
+                    console.log('⚠️ Supabase غير متاح، سيتم استخدام Firebase');
+                    useSupabase = false;
+                }
+            } catch (error) {
+                console.error('خطأ في تهيئة Supabase:', error);
+                useSupabase = false;
+            }
+        }
+        
+        // دالة عرض الإشعارات
+        function showNotification(message, type = 'info') {
+            const alertClass = {
+                'success': 'alert-success',
+                'error': 'alert-danger',
+                'warning': 'alert-warning',
+                'info': 'alert-info'
+            }[type] || 'alert-info';
+            
+            const notification = `
+                <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; left: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', notification);
+            
+            // إزالة الإشعار تلقائياً بعد 5 ثوان
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                if (alerts.length > 0) {
+                    alerts[alerts.length - 1].remove();
+                }
+            }, 5000);
+        }
+        
+        // تهيئة Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+  authDomain: "salam-17ac4.firebaseapp.com",
+  projectId: "salam-17ac4",
+  storageBucket: "salam-17ac4.firebasestorage.app",
+  messagingSenderId: "265100802087",
+  appId: "1:265100802087:web:8249484dee40b241bdb602"
+};
+        
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        
+        // متغيرات لتخزين البيانات
+        let ultrasoundRequests = [];
+        let ultrasoundResults = [];
+        let receivedCases = [];
+        
+        // دالة مساعدة لفتح المودالات بطريقة آمنة
+        function showModal(modalId) {
+            const modalElement = document.getElementById(modalId);
+            if (!modalElement) {
+                console.error('Modal element not found:', modalId);
+                return;
+            }
+            
+            if (typeof bootstrap !== 'undefined') {
+                const modal = new bootstrap.Modal(modalElement);
+                modal.show();
+            } else {
+                // استخدام jQuery إذا كان متاحاً
+                if (typeof $ !== 'undefined') {
+                    $('#' + modalId).modal('show');
+                } else {
+                    // استخدام الطريقة البديلة
+                    modalElement.style.display = 'block';
+                    modalElement.classList.add('show');
+                    document.body.classList.add('modal-open');
+                }
+            }
+        }
+        
+        // دالة مساعدة لإغلاق المودالات بطريقة آمنة
+        function hideModal(modalId) {
+            const modalElement = document.getElementById(modalId);
+            if (!modalElement) return;
+            
+            if (typeof bootstrap !== 'undefined') {
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                }
+            } else {
+                // استخدام jQuery إذا كان متاحاً
+                if (typeof $ !== 'undefined') {
+                    $('#' + modalId).modal('hide');
+                } else {
+                    // استخدام الطريقة البديلة
+                    modalElement.style.display = 'none';
+                    modalElement.classList.remove('show');
+                    document.body.classList.remove('modal-open');
+                }
+            }
+        }
+        
+        // دالة لتحديث الوقت الحالي
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleString('ar-SA', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            const timeElement = document.getElementById('current-time');
+            if (timeElement) {
+                timeElement.textContent = timeString;
+            }
+        }
+        
+        // دالة لتنظيف البيانات قبل الحفظ في Firebase
+        function cleanDataForFirebase(data) {
+            const cleanedData = {};
+            for (const [key, value] of Object.entries(data)) {
+                if (value !== undefined && value !== null) {
+                    cleanedData[key] = value;
+                } else {
+                    cleanedData[key] = '';
+                }
+            }
+            return cleanedData;
+        }
+        
+        // دالة للتحقق من صحة البيانات قبل الحفظ
+        function validateUltrasoundData(data) {
+            const requiredFields = ['patientName', 'doctor', 'result', 'report'];
+            const missingFields = [];
+            
+            for (const field of requiredFields) {
+                if (!data[field] || data[field].trim() === '') {
+                    missingFields.push(field);
+                }
+            }
+            
+            if (missingFields.length > 0) {
+                throw new Error(`الحقول التالية مطلوبة: ${missingFields.join(', ')}`);
+            }
+            
+            return true;
+        }
+        
+        // دالة لجلب طلبات السونار من Firebase
+        function fetchUltrasoundRequests() {
+            db.collection("ultrasoundRequests").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+                ultrasoundRequests = [];
+                snapshot.forEach(doc => {
+                    ultrasoundRequests.push({ id: doc.id, ...doc.data() });
+                });
+                updateRequestsTable();
+                updateStats();
+            });
+        }
+        
+        // دالة لجلب نتائج السونار من Firebase
+        function fetchUltrasoundResults() {
+            db.collection("ultrasoundResults").orderBy("examDate", "desc").onSnapshot(snapshot => {
+                ultrasoundResults = [];
+                snapshot.forEach(doc => {
+                    ultrasoundResults.push({ id: doc.id, ...doc.data() });
+                });
+                updateResultsTable();
+            });
+        }
+        
+        // دالة لجلب الحالات المستلمة من Firebase
+        function fetchReceivedCases() {
+            db.collection("receivedCases").where("status", "==", "pending").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+                receivedCases = [];
+                snapshot.forEach(doc => {
+                    receivedCases.push({ id: doc.id, ...doc.data() });
+                });
+                updateReceivedCases();
+                updateNewCasesCount();
+            });
+        }
+        
+        // دالة لتحديث جدول الطلبات
+        function updateRequestsTable() {
+            const tbody = document.getElementById('requests-table-body');
+            tbody.innerHTML = '';
+            
+            ultrasoundRequests.forEach(request => {
+                const tr = document.createElement('tr');
+                
+                // تحديد لون الحالة
+                let statusClass = '';
+                switch(request.status) {
+                    case 'pending':
+                        statusClass = 'status-pending';
+                        break;
+                    case 'in-progress':
+                        statusClass = 'status-in-progress';
+                        break;
+                    case 'completed':
+                        statusClass = 'status-completed';
+                        break;
+                    case 'cancelled':
+                        statusClass = 'status-cancelled';
+                        break;
+                }
+                
+                tr.innerHTML = `
+                    <td>${request.patientName}</td>
+                    <td>${request.patientAge}</td>
+                    <td><span class="department-badge department-${request.referringDepartment}">${getDepartmentName(request.referringDepartment)}</span></td>
+                    <td>${request.ultrasoundType}</td>
+                    <td><span class="priority-badge priority-${request.priority}">${getPriorityName(request.priority)}</span></td>
+                    <td>${request.notes || 'لا يوجد'}</td>
+                    <td><span class="status-badge ${statusClass}">${getStatusName(request.status)}</span></td>
+                    <td>${new Date(request.timestamp?.toDate()).toLocaleString('ar-GB')}</td>
+                    <td>
+                        ${request.status === 'pending' ? `
+                            <button class="btn btn-sm btn-primary start-exam-btn" data-id="${request.id}">
+                                <i class="fas fa-play me-1"></i> بدء الفحص
+                            </button>
+                        ` : ''}
+                        ${request.status === 'in-progress' ? `
+                            <button class="btn btn-sm btn-success add-result-btn" data-id="${request.id}">
+                                <i class="fas fa-plus me-1"></i> إضافة نتيجة
+                            </button>
+                        ` : ''}
+                    </td>
+                `;
+                
+                tbody.appendChild(tr);
+            });
+            
+            // إضافة مستمعي الأحداث للأزرار
+            document.querySelectorAll('.start-exam-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const requestId = this.getAttribute('data-id');
+                    startExam(requestId);
+                });
+            });
+            
+            document.querySelectorAll('.add-result-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const requestId = this.getAttribute('data-id');
+                    openAddResultModal(requestId);
+                });
+            });
+        }
+        
+        // دالة لتحديث جدول النتائج
+        function updateResultsTable() {
+            const tbody = document.getElementById('results-table-body');
+            tbody.innerHTML = '';
+            
+            const statusFilter = document.querySelector('.department-filter .btn-group .btn.active').getAttribute('data-status');
+            
+            const filteredResults = statusFilter === 'all' 
+                ? ultrasoundResults 
+                : ultrasoundResults.filter(result => result.status === statusFilter);
+            
+            filteredResults.forEach(result => {
+                const tr = document.createElement('tr');
+                
+                // تحديد لون الحالة
+                let statusClass = '';
+                switch(result.status) {
+                    case 'pending':
+                        statusClass = 'status-pending';
+                        break;
+                    case 'in-progress':
+                        statusClass = 'status-in-progress';
+                        break;
+                    case 'completed':
+                        statusClass = 'status-completed';
+                        break;
+                    case 'cancelled':
+                        statusClass = 'status-cancelled';
+                        break;
+                }
+                
+                // تحديد لون النتيجة
+                let resultClass = '';
+                switch(result.result) {
+                    case 'normal':
+                        resultClass = 'result-normal';
+                        break;
+                    case 'abnormal':
+                        resultClass = 'result-abnormal';
+                        break;
+                    case 'inconclusive':
+                        resultClass = 'result-pending';
+                        break;
+                }
+                
+                tr.innerHTML = `
+                    <td>${result.patientName}</td>
+                    <td>${result.patientAge}</td>
+                    <td><span class="department-badge department-${result.referringDepartment}">${getDepartmentName(result.referringDepartment)}</span></td>
+                    <td>${result.ultrasoundType}</td>
+                    <td><span class="${resultClass}">${getResultName(result.result)}</span></td>
+                    <td>${result.report ? result.report.substring(0, 50) + '...' : 'لا يوجد'}</td>
+                    <td>${result.doctor || 'غير محدد'}</td>
+                    <td><span class="status-badge ${statusClass}">${getStatusName(result.status)}</span></td>
+                    <td>${new Date(result.examDate?.toDate()).toLocaleString('ar-GB')}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info view-result-btn" data-id="${result.id}">
+                            <i class="fas fa-eye me-1"></i> عرض
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(tr);
+            });
+            
+            // إضافة مستمعي الأحداث لأزرار العرض
+            document.querySelectorAll('.view-result-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const resultId = this.getAttribute('data-id');
+                    viewResult(resultId);
+                });
+            });
+        }
+        
+        // دالة لتحديث الحالات المستلمة
+        function updateReceivedCases() {
+            const container = document.getElementById('received-cases-container');
+            container.innerHTML = '';
+            
+            const departmentFilter = document.querySelector('.department-filter .btn-group .btn.active').getAttribute('data-department');
+            
+            const filteredCases = departmentFilter === 'all' 
+                ? receivedCases 
+                : receivedCases.filter(caseItem => caseItem.department === departmentFilter);
+            
+            filteredCases.forEach(caseItem => {
+                const col = document.createElement('div');
+                col.className = 'col-md-6 col-lg-4 mb-4';
+                
+                let priorityClass = '';
+                switch(caseItem.priority) {
+                    case 'high':
+                        priorityClass = 'priority-high';
+                        break;
+                    case 'medium':
+                        priorityClass = 'priority-medium';
+                        break;
+                    case 'low':
+                        priorityClass = 'priority-low';
+                        break;
+                }
+                
+                col.innerHTML = `
+                    <div class="card case-card ${caseItem.priority === 'high' ? 'urgent' : ''} h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="department-badge department-${caseItem.department}">${getDepartmentName(caseItem.department)}</span>
+                                <span class="priority-badge ${priorityClass}">${getPriorityName(caseItem.priority)}</span>
+                            </div>
+                            <h5 class="card-title">${caseItem.patientName}</h5>
+                            <p class="card-text"><strong>العمر:</strong> ${caseItem.patientAge}</p>
+                            <p class="card-text"><strong>التشخيص:</strong> ${caseItem.diagnosis}</p>
+                            <p class="card-text"><strong>الملاحظات:</strong> ${caseItem.notes || 'لا يوجد'}</p>
+                            <p class="card-text"><small class="text-muted">${new Date(caseItem.timestamp?.toDate()).toLocaleString('ar-GB')}</small></p>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <button class="btn btn-sm btn-primary view-case-btn w-100" data-id="${caseItem.id}">
+                                <i class="fas fa-eye me-1"></i> عرض التفاصيل
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(col);
+            });
+            
+            // إضافة مستمعي الأحداث لأزرار العرض
+            document.querySelectorAll('.view-case-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const caseId = this.getAttribute('data-id');
+                    viewCase(caseId);
+                });
+            });
+        }
+        
+        // دالة لتحديث عدد الحالات الجديدة
+        function updateNewCasesCount() {
+            const badge = document.getElementById('new-cases-count');
+            if (receivedCases.length > 0) {
+                badge.textContent = receivedCases.length;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+        
+        // دالة لتحديث الإحصائيات
+        function updateStats() {
+            document.getElementById('total-requests').textContent = ultrasoundRequests.length;
+            document.getElementById('pending-requests').textContent = ultrasoundRequests.filter(r => r.status === 'pending').length;
+            document.getElementById('in-progress-requests').textContent = ultrasoundRequests.filter(r => r.status === 'in-progress').length;
+            document.getElementById('completed-requests').textContent = ultrasoundRequests.filter(r => r.status === 'completed').length;
+        }
+        
+        // دالة لبدء الفحص
+        function startExam(requestId) {
+            db.collection("ultrasoundRequests").doc(requestId).update({
+                status: 'in-progress',
+                startTime: new Date()
+            })
+            .then(() => {
+                alert('تم بدء الفحص بنجاح');
+            })
+            .catch(error => {
+                console.error('Error starting exam: ', error);
+                alert('حدث خطأ أثناء بدء الفحص');
+            });
+        }
+        
+        // دالة لفتح مودال إضافة النتيجة
+        function openAddResultModal(requestId) {
+            const request = ultrasoundRequests.find(r => r.id === requestId);
+            
+            if (!request) {
+                alert('لم يتم العثور على الطلب المحدد');
+                return;
+            }
+            
+            if (request) {
+                document.getElementById('request-id').value = requestId;
+                document.getElementById('patient-name').value = request.patientName || '';
+                document.getElementById('patient-age').value = request.patientAge || '';
+                document.getElementById('ultrasound-type').value = request.ultrasoundType || '';
+                document.getElementById('referring-department').value = getDepartmentName(request.referringDepartment) || '';
+                
+                // استخدام الدالة المساعدة لفتح المودال
+                showModal('addResultModal');
+            }
+        }
+        
+        // دالة لعرض نتيجة الفحص
+        function viewResult(resultId) {
+            const result = ultrasoundResults.find(r => r.id === resultId);
+            
+            if (result) {
+                const detailsDiv = document.getElementById('result-details');
+                
+                let resultClass = '';
+                switch(result.result) {
+                    case 'normal':
+                        resultClass = 'result-normal';
+                        break;
+                    case 'abnormal':
+                        resultClass = 'result-abnormal';
+                        break;
+                    case 'inconclusive':
+                        resultClass = 'result-pending';
+                        break;
+                }
+                
+                detailsDiv.innerHTML = `
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><strong>اسم المريض:</strong> ${result.patientName}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>العمر:</strong> ${result.patientAge}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>القسم المرسل:</strong> <span class="department-badge department-${result.referringDepartment}">${getDepartmentName(result.referringDepartment)}</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>نوع السونار:</strong> ${result.ultrasoundType}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>طبيب السونار:</strong> ${result.doctor}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>النتيجة:</strong> <span class="${resultClass}">${getResultName(result.result)}</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>تاريخ الفحص:</strong> ${new Date(result.examDate?.toDate()).toLocaleString('ar-GB')}</p>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <p><strong>التقرير:</strong></p>
+                            <div class="ultrasound-results">
+                                <p>${result.report}</p>
+                            </div>
+                        </div>
+                    </div>
+                    ${result.notes ? `
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <p><strong>ملاحظات إضافية:</strong></p>
+                            <p>${result.notes}</p>
+                        </div>
+                    </div>
+                    ` : ''}
+                    ${result.images && result.images.length > 0 ? `
+                    <div class="row">
+                        <div class="col-12">
+                            <p><strong>صور السونار:</strong></p>
+                            <div class="image-gallery">
+                                ${result.images.map(img => `
+                                    <div class="gallery-item">
+                                        <img src="${img.url}" alt="صورة السونار">
+                                        <div class="gallery-item-overlay">${img.name}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+                `;
+                
+                const modal = new bootstrap.Modal(document.getElementById('viewResultModal'));
+                modal.show();
+            }
+        }
+        
+        // دالة لعرض الحالة المستلمة
+        function viewCase(caseId) {
+            const caseItem = receivedCases.find(c => c.id === caseId);
+            
+            if (caseItem) {
+                const detailsDiv = document.getElementById('case-details');
+                
+                let priorityClass = '';
+                switch(caseItem.priority) {
+                    case 'high':
+                        priorityClass = 'priority-high';
+                        break;
+                    case 'medium':
+                        priorityClass = 'priority-medium';
+                        break;
+                    case 'low':
+                        priorityClass = 'priority-low';
+                        break;
+                }
+                
+                detailsDiv.innerHTML = `
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><strong>اسم المريض:</strong> ${caseItem.patientName}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>العمر:</strong> ${caseItem.patientAge}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>القسم المرسل:</strong> <span class="department-badge department-${caseItem.department}">${getDepartmentName(caseItem.department)}</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>الأولوية:</strong> <span class="priority-badge ${priorityClass}">${getPriorityName(caseItem.priority)}</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>التشخيص:</strong> ${caseItem.diagnosis}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>تاريخ الإرسال:</strong> ${new Date(caseItem.timestamp?.toDate()).toLocaleString('ar-GB')}</p>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <p><strong>التفاصيل:</strong></p>
+                            <div class="ultrasound-results">
+                                <p>${caseItem.details}</p>
+                            </div>
+                        </div>
+                    </div>
+                    ${caseItem.notes ? `
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <p><strong>ملاحظات:</strong></p>
+                            <p>${caseItem.notes}</p>
+                        </div>
+                    </div>
+                    ` : ''}
+                `;
+                
+                // حفظ معرف الحالة في زر إنشاء طلب السونار
+                document.getElementById('create-ultrasound-request').setAttribute('data-id', caseId);
+                
+                const modal = new bootstrap.Modal(document.getElementById('viewCaseModal'));
+                modal.show();
+            }
+        }
+        
+        // دالة للحصول على اسم القسم بالعربية
+        function getDepartmentName(departmentKey) {
+            const departments = {
+                'emergency': 'الطوارئ',
+                'consultation': 'الاستشارية',
+                'operations': 'العمليات',
+                'nicu': 'الخدج',
+                'pediatrics': 'الأطفال'
+            };
+            
+            return departments[departmentKey] || departmentKey;
+        }
+        
+        // دالة للحصول على اسم الأولوية بالعربية
+        function getPriorityName(priorityKey) {
+            const priorities = {
+                'high': 'عالي',
+                'medium': 'متوسط',
+                'low': 'منخفض'
+            };
+            
+            return priorities[priorityKey] || priorityKey;
+        }
+        
+        // دالة للحصول على اسم الحالة بالعربية
+        function getStatusName(statusKey) {
+            const statuses = {
+                'pending': 'قيد الانتظار',
+                'in-progress': 'قيد التنفيذ',
+                'completed': 'مكتمل',
+                'cancelled': 'ملغى'
+            };
+            
+            return statuses[statusKey] || statusKey;
+        }
+        
+        // دالة للحصول على اسم النتيجة بالعربية
+        function getResultName(resultKey) {
+            const results = {
+                'normal': 'طبيعي',
+                'abnormal': 'غير طبيعي',
+                'inconclusive': 'غير حاسم'
+            };
+            
+            return results[resultKey] || resultKey;
+        }
+        
+        // دالة لإنشاء طلب سونار من الحالة المستلمة
+        function createUltrasoundRequestFromCase(caseId) {
+            const caseItem = receivedCases.find(c => c.id === caseId);
+            
+            if (caseItem) {
+                // إنشاء طلب سونار جديد
+                const newRequest = {
+                    patientName: caseItem.patientName,
+                    patientAge: caseItem.patientAge,
+                    referringDepartment: caseItem.department,
+                    ultrasoundType: 'سونار تشخيصي', // يمكن تعديله لاحقًا
+                    priority: caseItem.priority,
+                    notes: caseItem.details,
+                    status: 'pending',
+                    timestamp: new Date()
+                };
+                
+                // إضافة الطلب إلى Firebase
+                db.collection("ultrasoundRequests").add(newRequest)
+                .then(() => {
+                    // تحديث حالة الحالة إلى "معالجة"
+                    db.collection("receivedCases").doc(caseId).update({
+                        status: 'processed',
+                        processedAt: new Date()
+                    })
+                    .then(() => {
+                        alert('تم إنشاء طلب السونار بنجاح');
+                        bootstrap.Modal.getInstance(document.getElementById('viewCaseModal')).hide();
+                    })
+                    .catch(error => {
+                        console.error('Error updating case status: ', error);
+                        alert('تم إنشاء طلب السونار ولكن حدث خطأ في تحديث حالة الحالة');
+                    });
+                })
+                .catch(error => {
+                    console.error('Error creating ultrasound request: ', error);
+                    alert('حدث خطأ أثناء إنشاء طلب السونار');
+                });
+            }
+        }
+        
+        // دالة لإرسال نتيجة السونار
+        function submitUltrasoundResult() {
+            const requestId = document.getElementById('request-id').value;
+            const doctor = document.getElementById('ultrasound-doctor').value;
+            const result = document.getElementById('ultrasound-result').value;
+            const report = document.getElementById('ultrasound-report').value;
+            const notes = document.getElementById('ultrasound-notes').value;
+            
+            if (!doctor || !result || !report) {
+                alert('يرجى ملء جميع الحقول المطلوبة');
+                return;
+            }
+            
+            const request = ultrasoundRequests.find(r => r.id === requestId);
+            
+            if (!request) {
+                alert('لم يتم العثور على الطلب المحدد');
+                return;
+            }
+            
+            if (request) {
+                const newResult = {
+                    patientName: request.patientName || 'غير محدد',
+                    patientAge: request.patientAge || 'غير محدد',
+                    referringDepartment: request.referringDepartment || 'غير محدد',
+                    ultrasoundType: request.ultrasoundType || 'غير محدد',
+                    doctor: doctor,
+                    result: result,
+                    report: report,
+                    notes: notes || '',
+                    status: 'completed',
+                    examDate: new Date(),
+                    requestId: requestId
+                };
+                
+                // التحقق من صحة البيانات
+                try {
+                    validateUltrasoundData(newResult);
+                } catch (error) {
+                    alert(error.message);
+                    return;
+                }
+                
+                // تنظيف البيانات قبل الحفظ
+                const cleanedResult = cleanDataForFirebase(newResult);
+                
+                // إضافة النتيجة إلى Firebase
+                db.collection("ultrasoundResults").add(cleanedResult)
+                .then(() => {
+                    // تحديث حالة الطلب إلى "مكتمل"
+                    db.collection("ultrasoundRequests").doc(requestId).update({
+                        status: 'completed',
+                        endTime: new Date()
+                    })
+                    .then(() => {
+                        alert('تم حفظ نتيجة الفحص بنجاح');
+                        // إغلاق المودال باستخدام الدالة المساعدة
+                        hideModal('addResultModal');
+                        document.getElementById('ultrasound-result-form').reset();
+                    })
+                    .catch(error => {
+                        console.error('Error updating request status: ', error);
+                        alert('تم حفظ النتيجة ولكن حدث خطأ في تحديث حالة الطلب');
+                    });
+                })
+                .catch(error => {
+                    console.error('Error adding ultrasound result: ', error);
+                    console.error('Data that caused error: ', cleanedResult);
+                    alert('حدث خطأ أثناء حفظ نتيجة الفحص: ' + error.message);
+                });
+            }
+        }
+        
+        // إضافة مستمعي الأحداث
+        document.addEventListener('DOMContentLoaded', function() {
+            // التأكد من تحميل Bootstrap
+            if (typeof bootstrap === 'undefined') {
+                console.warn('Bootstrap not loaded, some features may not work properly');
+            }
+            
+            // تهيئة Firebase وجلب البيانات
+            fetchUltrasoundRequests();
+            fetchUltrasoundResults();
+            fetchReceivedCases();
+            
+            // إضافة تحديث تلقائي كل 30 ثانية
+            setInterval(() => {
+                fetchUltrasoundRequests();
+                fetchUltrasoundResults();
+                fetchReceivedCases();
+            }, 30000);
+            
+            // تحديث الوقت كل ثانية
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            
+            // فلتر النتائج
+            document.querySelectorAll('.department-filter .btn-group .btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // إزالة النشاط من جميع الأزرار
+                    this.parentElement.querySelectorAll('.btn').forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    
+                    // إضافة النشاط للزر المحدد
+                    this.classList.add('active');
+                    
+                    // تحديث الجدول
+                    if (this.closest('#results')) {
+                        updateResultsTable();
+                    } else if (this.closest('#received-cases')) {
+                        updateReceivedCases();
+                    }
+                });
+            });
+            
+            // إرسال نتيجة السونار
+            document.getElementById('submit-ultrasound-result').addEventListener('click', submitUltrasoundResult);
+            
+            // إنشاء طلب سونار من الحالة المستلمة
+            document.getElementById('create-ultrasound-request').addEventListener('click', function() {
+                const caseId = this.getAttribute('data-id');
+                createUltrasoundRequestFromCase(caseId);
+            });
+        });
+    </script>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

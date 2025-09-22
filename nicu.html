@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة مستشفى - قسم الخدج</title>
+    <!-- ربط Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- ربط خطوط Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- ربط Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- ربط Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- ربط Supabase -->
+    <script type="module" src="supabase-integration.js"></script>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --secondary: #6c757d;
+            --success: #198754;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #0dcaf0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --nicu-primary: #e67e22;
+            --nicu-secondary: #d35400;
+            --sidebar-width: 250px;
+            --sidebar-collapsed-width: 70px;
+        }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            transition: margin-right 0.3s;
+        }
+        
+        /* الشريط الجانبي */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100vh;
+            width: var(--sidebar-width);
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            color: white;
+            transition: width 0.3s;
+            z-index: 1000;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            overflow-x: hidden;
+        }
+        
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+        
+        .sidebar-header {
+            padding: 20px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .sidebar-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .sidebar-header h3 {
+            display: none;
+        }
+        
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        .sidebar-menu {
+            padding: 15px 0;
+        }
+        
+        .sidebar-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-right: 3px solid white;
+        }
+        
+        .sidebar-icon {
+            margin-left: 10px;
+            font-size: 1.2rem;
+            min-width: 25px;
+            text-align: center;
+        }
+        
+        .sidebar-text {
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .sidebar-text {
+            display: none;
+        }
+        
+        .main-content {
+            margin-right: var(--sidebar-width);
+            transition: margin-right 0.3s;
+        }
+        
+        .main-content.expanded {
+            margin-right: var(--sidebar-collapsed-width);
+        }
+        
+        /* تعديلات على الهيدر الأصلي */
+        .hospital-header {
+            background: linear-gradient(135deg, var(--nicu-primary), var(--nicu-secondary));
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        /* إزالة روابط الأقسام من الهيدر الأصلي */
+        .department-link {
+            display: none;
+        }
+        
+        /* باقي الأنماط الأصلية */
+        .nicu-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .nicu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .patient-table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .btn-nicu {
+            background-color: var(--nicu-primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-nicu:hover {
+            background-color: var(--nicu-secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-tabs .nav-link {
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: var(--secondary);
+            font-weight: 500;
+            padding: 12px 20px;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--nicu-primary);
+            border-bottom: 3px solid var(--nicu-primary);
+            background: transparent;
+        }
+        
+        .form-control, .form-select {
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(230, 126, 34, 0.2);
+            border-color: var(--nicu-primary);
+        }
+        
+        .section-title {
+            position: relative;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 60px;
+            height: 4px;
+            background: var(--nicu-primary);
+            border-radius: 2px;
+        }
+        
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .status-critical {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .status-stable {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .status-monitoring {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .department-filter {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        .department-filter .btn-group .btn {
+            border-radius: 20px;
+            margin-left: 10px;
+        }
+        
+        .department-filter .btn.active {
+            box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* أنماط جديدة لنتائج الفحوصات */
+        .test-results {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .test-result-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .test-result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-normal {
+            color: var(--success);
+            font-weight: bold;
+        }
+        
+        .result-abnormal {
+            color: var(--danger);
+            font-weight: bold;
+        }
+        
+        .result-pending {
+            color: var(--warning);
+            font-weight: bold;
+        }
+        
+        .toggle-results {
+            cursor: pointer;
+            color: var(--nicu-primary);
+            font-weight: 500;
+        }
+
+        /* زر إضافة تحليل */
+        .btn-lab {
+            background-color: #9b59b6;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        
+        .btn-lab:hover {
+            background-color: #8e44ad;
+            transform: translateY(-2px);
+        }
+        
+        @media (max-width: 768px) {
+            .stats-number {
+                font-size: 2rem;
+            }
+            
+            .department-filter {
+                justify-content: center;
+            }
+            
+            .sidebar {
+                width: var(--sidebar-collapsed-width);
+            }
+            
+            .sidebar:not(.collapsed) {
+                width: var(--sidebar-width);
+            }
+            
+            .main-content {
+                margin-right: var(--sidebar-collapsed-width);
+            }
+            
+            .main-content.expanded {
+                margin-right: var(--sidebar-width);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- الشريط الجانبي -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>أقسام المستشفى</h3>
+            <button class="toggle-btn" id="sidebar-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <div class="sidebar-menu">
+            <a href="index.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-ambulance"></i></span>
+                <span class="sidebar-text">قسم الطوارئ</span>
+            </a>
+            <a href="consultation.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-stethoscope"></i></span>
+                <span class="sidebar-text">قسم الاستشارية</span>
+            </a>
+            <a href="lab.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-flask"></i></span>
+                <span class="sidebar-text">قسم المختبر</span>
+            </a>
+            <a href="nicu.html" class="sidebar-item active">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text"> قسم الخدج البيتي </span>
+            </a>
+            <a href="nicu_sterile.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-shield-alt"></i></span>
+    <span class="sidebar-text">قسم الخدج المعقم</span>
+</a>
+<a href="rcu.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+    <span class="sidebar-text">العناية المركزة</span>
+</a>
+<a href="radiology.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-x-ray"></i></span>
+    <span class="sidebar-text">قسم الأشعة</span>
+</a>
+<a href="dental.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-tooth"></i></span>
+    <span class="sidebar-text">وحدة الأسنان</span>
+</a>
+<a href="dental.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-tooth"></i></span>
+    <span class="sidebar-text">قسم العمليات</span>
+</a>
+<a href="delivery-room.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+    <span class="sidebar-text">صالة الولادة</span>
+</a>
+<a href="blood-bank.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+    <span class="sidebar-text">مصرف الدم</span>
+</a>
+     <a href="pediatrics-unit.html" class="sidebar-item active">
+                <span class="sidebar-icon"><i class="fas fa-child"></i></span>
+                <span class="sidebar-text">وحدة الأطفال</span>
+            </a>
+<a href="نظام كامل.html" class="sidebar-item">
+    <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+    <span class="sidebar-text">نظام إدارة المستشفى - الصفحة الرئيسية</span>
+</a>
+
+            </a>
+            <a href="obstetrics-wards.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">قسم ردهات النسائية</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-content" id="main-content">
+        <!-- الهيدر -->
+        <header class="hospital-header">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-baby fa-3x me-3"></i>
+                        <div>
+                            <h1 class="h2 mb-0">مستشفى النسائية والاطفال التعليمي</h1>
+                            <p class="mb-0">نظام إدارة قسم الخدج</p>
+                        </div>
+                    </div>
+                    <div class="d-flex">
+                        <div class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded me-2">
+                            <i class="fas fa-clock me-2"></i>
+                            <span id="current-time">00:00:00</span>
+                        </div>
+                        <div class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded">
+                            <i class="fas fa-calendar me-2"></i>
+                            <span id="current-date">--/--/----</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="container my-4">
+            <div class="row">
+                <!-- الإحصائيات -->
+                <div class="col-md-3 mb-4">
+                    <div class="nicu-card stats-card bg-white">
+                        <i class="fas fa-baby fa-2x text-primary mb-2"></i>
+                        <h3 class="stats-number" id="total-patients">0</h3>
+                        <p class="text-muted">إجمالي الخدج</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="nicu-card stats-card bg-white">
+                        <i class="fas fa-heartbeat fa-2x text-danger mb-2"></i>
+                        <h3 class="stats-number" id="critical-patients">0</h3>
+                        <p class="text-muted">حالات حرجة</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="nicu-card stats-card bg-white">
+                        <i class="fas fa-procedures fa-2x text-warning mb-2"></i>
+                        <h3 class="stats-number" id="monitoring-patients">0</h3>
+                        <p class="text-muted">قيد المراقبة</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="nicu-card stats-card bg-white">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                        <h3 class="stats-number" id="stable-patients">0</h3>
+                        <p class="text-muted">حالات مستقرة</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="add-tab" data-bs-toggle="tab" data-bs-target="#add" type="button" role="tab">إضافة خديج جديد</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="list-tab" data-bs-toggle="tab" data-bs-target="#list" type="button" role="tab">قائمة الخدج</button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="myTabContent">
+                        <!-- نموذج إضافة خديج جديد -->
+                        <div class="tab-pane fade show active" id="add" role="tabpanel">
+                            <div class="nicu-card bg-white p-4">
+                                <h3 class="section-title">إضافة خديج جديد</h3>
+                                <form id="patient-form">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="name" class="form-label">اسم الخديج</label>
+                                            <input type="text" class="form-control" id="name" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="mother-name" class="form-label">اسم الأم</label>
+                                            <input type="text" class="form-control" id="mother-name" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="gestational-age" class="form-label">العمر الحملي (أسبوع)</label>
+                                            <input type="number" class="form-control" id="gestational-age" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="birth-weight" class="form-label">وزن الولادة (جرام)</label>
+                                            <input type="number" class="form-control" id="birth-weight" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="current-weight" class="form-label">الوزن الحالي (جرام)</label>
+                                            <input type="number" class="form-control" id="current-weight" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="doctor" class="form-label">الطبيب المشرف</label>
+                                            <input type="text" class="form-control" id="doctor" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="status" class="form-label">الحالة</label>
+                                            <select class="form-select" id="status" required>
+                                                <option value="" selected disabled>اختر الحالة</option>
+                                                <option value="critical">حرج</option>
+                                                <option value="monitoring">قيد المراقبة</option>
+                                                <option value="stable">مستقر</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 mb-3">
+                                            <label for="condition" class="form-label">الحالة الصحية</label>
+                                            <textarea class="form-control" id="condition" rows="3" required></textarea>
+                                        </div>
+                                        <div class="col-12">
+                                            <button type="submit" class="btn btn-nicu">
+                                                <i class="fas fa-plus-circle me-2"></i> إضافة الخديج
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <!-- قائمة الخدج -->
+                        <div class="tab-pane fade" id="list" role="tabpanel">
+                            <div class="nicu-card bg-white p-4">
+                                <h3 class="section-title">قائمة الخدج في القسم</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>اسم الخديج</th>
+                                                <th>اسم الأم</th>
+                                                <th>العمر الحملي</th>
+                                                <th>وزن الولادة</th>
+                                                <th>الوزن الحالي</th>
+                                                <th>الطبيب المشرف</th>
+                                                <th>الحالة الصحية</th>
+                                                <th>الحالة</th>
+                                                <th>الوقت</th>
+                                                <th>الإجراءات</th>
+                                           <!-- // أضف هذه الأزرار في عمود الإجراءات في كل صف مريض -->
+`<button class="btn btn-sm btn-outline-warning request-radiology" data-id="${patientId}" data-name="${patient.name}" data-age="${patient.age || patient.gestationalAge}">
+    <i class="fas fa-x-ray"></i> أشعة
+</button>
+<button class="btn btn-sm btn-outline-info view-radiology-results" data-id="${patientId}" data-name="${patient.name}">
+    <i class="fas fa-file-medical"></i> نتائج الأشعة
+</button>`
+                                            </tr>
+                                        </thead>
+                                        <tbody id="patients-table-body">
+                                            <!-- سيتم ملء هذا الجدول من خلال JavaScript -->
+                                       
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- التذييل -->
+        <footer style="background-color: #d35400; color: white;" class="py-4 mt-5">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>مستشفى النسائية والاطفال التعليمي</h5>
+                        <p>البيتي قسم الخدج - رعاية متخصصة لحديثي الولادة</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <p>© 2025 نظام إدارة المستشفى. جميع الحقوق محفوظة.</p>
+                        <p>البيتي قسم الخدج - الإصدار 1.0</p>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- مودال إضافة فحص للمختبر -->
+    <div class="modal fade" id="labTestModal" tabindex="-1" aria-labelledby="labTestModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="labTestModalLabel">طلب فحص جديد للمختبر</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="lab-test-form">
+                        <input type="hidden" id="lab-patient-id">
+                        <div class="mb-3">
+                            <label for="patient-name" class="form-label">اسم المريض</label>
+                            <input type="text" class="form-control" id="lab-patient-name" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="patient-age" class="form-label">العمر (أسبوع)</label>
+                            <input type="text" class="form-control" id="lab-patient-age" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="lab-department" class="form-label">القسم المخبري</label>
+                            <select class="form-select" id="lab-department" required>
+                                <option value="" selected disabled>اختر القسم المخبري</option>
+                                <option value="وحده امراض الدم">وحده امراض الدم</option>
+                                <option value="وحده الفايروسات">وحده الفايروسات</option>
+                                <option value="وحده الطفيليات">وحده الطفيليات</option>
+                                <option value="وحده الكيمياء السريريه">وحده الكيمياء السريريه</option>
+                                <option value="وحده الأحياء المجهريه">وحده الأحياء المجهريه</option>
+                                <option value="وحده الهرمونات">وحده الهرمونات</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="test-priority" class="form-label">أولوية الفحص</label>
+                            <select class="form-select" id="test-priority" required>
+                                <option value="normal">عادي</option>
+                                <option value="urgent">عاجل</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="test-notes" class="form-label">ملاحظات</label>
+                            <textarea class="form-control" id="test-notes" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-nicu" id="submit-lab-test">إرسال الفحص</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap & Firebase -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // إدارة الشريط الجانبي
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('main-content');
+        const toggleBtn = document.getElementById('sidebar-toggle');
+        
+        // التحقق من حالة الشريط في localStorage
+        const isSidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        
+        if (isSidebarCollapsed) {
+            sidebar.classList.add('collapsed');
+            mainContent.classList.add('expanded');
+            toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+        }
+        
+        toggleBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+            
+            // حفظ الحالة في localStorage
+            const isCollapsed = sidebar.classList.contains('collapsed');
+            localStorage.setItem('sidebarCollapsed', isCollapsed);
+            
+            // تغيير الأيقونة
+            if (isCollapsed) {
+                toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+            } else {
+                toggleBtn.innerHTML = '<i class="fas fa-times"></i>';
+            }
+        });
+        
+        // تحديث الوقت والتاريخ
+        function updateDateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ar-GB');
+            const dateStr = now.toLocaleDateString('ar-GB', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            document.getElementById('current-time').textContent = timeStr;
+            document.getElementById('current-date').textContent = dateStr;
+        }
+        
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+        
+        // متغيرات Supabase
+        let supabaseClient = null;
+        let useSupabase = false;
+        
+        // تهيئة Supabase
+        async function initializeSupabase() {
+            try {
+                if (window.SupabaseAPI) {
+                    supabaseClient = window.SupabaseAPI;
+                    useSupabase = true;
+                    console.log('✅ تم ربط Supabase بنجاح - العناية المركزة للأطفال');
+                    showNotification('تم ربط قاعدة البيانات بنجاح', 'success');
+                } else {
+                    console.log('⚠️ Supabase غير متاح، سيتم استخدام Firebase');
+                    useSupabase = false;
+                }
+            } catch (error) {
+                console.error('خطأ في تهيئة Supabase:', error);
+                useSupabase = false;
+            }
+        }
+        
+        // دالة عرض الإشعارات
+        function showNotification(message, type = 'info') {
+            const alertClass = {
+                'success': 'alert-success',
+                'error': 'alert-danger',
+                'warning': 'alert-warning',
+                'info': 'alert-info'
+            }[type] || 'alert-info';
+            
+            const notification = `
+                <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; left: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', notification);
+            
+            // إزالة الإشعار تلقائياً بعد 5 ثوان
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                if (alerts.length > 0) {
+                    alerts[alerts.length - 1].remove();
+                }
+            }, 5000);
+        }
+        
+        // تهيئة Firebase
+      const firebaseConfig = {
+  apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+  authDomain: "salam-17ac4.firebaseapp.com",
+  projectId: "salam-17ac4",
+  storageBucket: "salam-17ac4.firebasestorage.app",
+  messagingSenderId: "265100802087",
+  appId: "1:265100802087:web:8249484dee40b241bdb602"
+};
+        
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        
+        // تهيئة المودال
+        const labTestModal = new bootstrap.Modal(document.getElementById('labTestModal'));
+        
+        // إضافة خديج جديد
+        document.getElementById('patient-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const motherName = document.getElementById('mother-name').value;
+            const gestationalAge = document.getElementById('gestational-age').value;
+            const birthWeight = document.getElementById('birth-weight').value;
+            const currentWeight = document.getElementById('current-weight').value;
+            const doctor = document.getElementById('doctor').value;
+            const status = document.getElementById('status').value;
+            const condition = document.getElementById('condition').value;
+            
+            // إضافة الخديج إلى Firestore
+            db.collection('nicu_patients').add({
+                name: name,
+                motherName: motherName,
+                gestationalAge: gestationalAge,
+                birthWeight: birthWeight,
+                currentWeight: currentWeight,
+                doctor: doctor,
+                status: status,
+                condition: condition,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            })
+            .then(() => {
+                alert('تم إضافة الخديج بنجاح!');
+                document.getElementById('patient-form').reset();
+                loadPatients(); // إعادة تحميل قائمة الخدج
+            })
+            .catch((error) => {
+                console.error("Error adding document: ", error);
+                alert('حدث خطأ أثناء إضافة الخديج. يرجى المحاولة مرة أخرى.');
+            });
+        });
+        
+        // إرسال فحص إلى المختبر
+        document.getElementById('submit-lab-test').addEventListener('click', function() {
+            const patientId = document.getElementById('lab-patient-id').value;
+            const patientName = document.getElementById('lab-patient-name').value;
+            const patientAge = document.getElementById('lab-patient-age').value;
+            const labDepartment = document.getElementById('lab-department').value;
+            const testPriority = document.getElementById('test-priority').value;
+            const testNotes = document.getElementById('test-notes').value;
+            
+            if (!labDepartment) {
+                alert('يرجى اختيار القسم المخبري');
+                return;
+            }
+            
+            // إضافة الفحص إلى Firestore
+            db.collection('lab_tests').add({
+                patientId: patientId,
+                patientName: patientName,
+                patientAge: patientAge,
+                department: labDepartment, // استخدام القسم المختار
+                testType: labDepartment, // استخدام اسم القسم كنوع الفحص
+                priority: testPriority,
+                notes: testNotes,
+                status: 'pending',
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            })
+            .then(() => {
+                alert('تم إرسال الفحص إلى المختبر بنجاح!');
+                labTestModal.hide();
+                // إعادة تعيين نموذج الفحص
+                document.getElementById('lab-test-form').reset();
+            })
+            .catch((error) => {
+                console.error("Error adding document: ", error);
+                alert('حدث خطأ أثناء إرسال الفحص. يرجى المحاولة مرة أخرى.');
+            });
+        });
+        
+        // تحميل قائمة الخدج من Firestore
+        function loadPatients() {
+            const patientsTable = document.getElementById('patients-table-body');
+            patientsTable.innerHTML = '<tr><td colspan="10" class="text-center">جاري تحميل البيانات...</td></tr>';
+            
+            db.collection('nicu_patients').orderBy('timestamp', 'desc').get()
+            .then((querySnapshot) => {
+                patientsTable.innerHTML = '';
+                let totalPatients = 0;
+                let criticalPatients = 0;
+                let monitoringPatients = 0;
+                let stablePatients = 0;
+                
+                querySnapshot.forEach((doc) => {
+                    const patient = doc.data();
+                    const patientId = doc.id;
+                    totalPatients++;
+                    
+                    // تحديث الإحصائيات
+                    if (patient.status === 'critical') criticalPatients++;
+                    else if (patient.status === 'monitoring') monitoringPatients++;
+                    else if (patient.status === 'stable') stablePatients++;
+                    
+                    // إنشاء صف في الجدول
+                    const row = document.createElement('tr');
+                    
+                    // تنسيق الحالة
+                    let statusBadge = '';
+                    if (patient.status === 'critical') {
+                        statusBadge = '<span class="status-badge status-critical">حرج</span>';
+                    } else if (patient.status === 'monitoring') {
+                        statusBadge = '<span class="status-badge status-monitoring">قيد المراقبة</span>';
+                    } else {
+                        statusBadge = '<span class="status-badge status-stable">مستقر</span>';
+                    }
+                    
+                    // تنسيق الوقت
+                    const date = patient.timestamp ? patient.timestamp.toDate() : new Date();
+                    const timeStr = date.toLocaleTimeString('ar-SA');
+                    
+                    row.innerHTML = `
+                        <td>${patient.name}</td>
+                        <td>${patient.motherName}</td>
+                        <td>${patient.gestationalAge} أسبوع</td>
+                        <td>${patient.birthWeight} جم</td>
+                        <td>${patient.currentWeight} جم</td>
+                        <td>${patient.doctor}</td>
+                        <td>${patient.condition}</td>
+                        <td>${statusBadge}</td>
+                        <td>${timeStr}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary update-status" data-id="${patientId}" data-status="${patient.status}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger delete-patient" data-id="${patientId}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            <button class="btn btn-sm btn-lab send-to-lab" data-id="${patientId}" data-name="${patient.name}" data-age="${patient.gestationalAge}">
+                                <i class="fas fa-flask"></i> مختبر
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary view-results" data-id="${patientId}" data-name="${patient.name}">
+                                <i class="fas fa-file-medical"></i> نتائج
+                            </button>
+                            <button class="btn btn-sm btn-outline-warning request-radiology" data-id="${patientId}" data-name="${patient.name}" data-age="${patient.gestationalAge}">
+    <i class="fas fa-x-ray"></i> أشعة
+</button>
+                        </td>
+                    `;
+                    
+                    patientsTable.appendChild(row);
+                });
+                
+                // تحديث الإحصائيات
+                document.getElementById('total-patients').textContent = totalPatients;
+                document.getElementById('critical-patients').textContent = criticalPatients;
+                document.getElementById('monitoring-patients').textContent = monitoringPatients;
+                document.getElementById('stable-patients').textContent = stablePatients;
+                
+                // إضافة معالجات الأحداث للأزرار
+                document.querySelectorAll('.update-status').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const patientId = this.getAttribute('data-id');
+                        const currentStatus = this.getAttribute('data-status');
+                        
+                        let newStatus;
+                        if (currentStatus === 'critical') newStatus = 'monitoring';
+                        else if (currentStatus === 'monitoring') newStatus = 'stable';
+                        else newStatus = 'critical';
+                        
+                        db.collection('nicu_patients').doc(patientId).update({
+                            status: newStatus
+                        })
+                        .then(() => {
+                            alert('تم تحديث حالة الخديج بنجاح!');
+                            loadPatients();
+                        })
+                        .catch((error) => {
+                            console.error("Error updating document: ", error);
+                            alert('حدث خطأ أثناء تحديث حالة الخديج. يرجى المحاولة مرة أخرى.');
+                        });
+                    });
+                });
+                
+                document.querySelectorAll('.delete-patient').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const patientId = this.getAttribute('data-id');
+                        
+                        if (confirm('هل أنت متأكد من حذف هذا الخديج؟')) {
+                            db.collection('nicu_patients').doc(patientId).delete()
+                            .then(() => {
+                                alert('تم حذف الخديج بنجاح!');
+                                loadPatients();
+                            })
+                            .catch((error) => {
+                                console.error("Error deleting document: ", error);
+                                alert('حدث خطأ أثناء حذف الخديج. يرجى المحاولة مرة أخرى.');
+                            });
+                        }
+                    });
+                });
+                
+                // إضافة معالجات الأحداث لأزرار إرسال إلى المختبر
+                document.querySelectorAll('.send-to-lab').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const patientId = this.getAttribute('data-id');
+                        const patientName = this.getAttribute('data-name');
+                        const patientAge = this.getAttribute('data-age');
+                        
+                        document.getElementById('lab-patient-id').value = patientId;
+                        document.getElementById('lab-patient-name').value = patientName;
+                        document.getElementById('lab-patient-age').value = patientAge;
+                        
+                        labTestModal.show();
+                    });
+                });
+                
+                // إضافة معالجات الأحداث لأزرار عرض النتائج
+                document.querySelectorAll('.view-results').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const patientId = this.getAttribute('data-id');
+                        const patientName = this.getAttribute('data-name');
+                        
+                        // عرض نتائج الفحوصات
+                        viewTestResults(patientId, patientName);
+                    });
+                });
+                
+                if (totalPatients === 0) {
+                    patientsTable.innerHTML = '<tr><td colspan="10" class="text-center">لا توجد بيانات</td></tr>';
+                }
+            })
+            .catch((error) => {
+                console.error("Error getting documents: ", error);
+                patientsTable.innerHTML = '<tr><td colspan="10" class="text-center">حدث خطأ في تحميل البيانات</td></tr>';
+            });
+        }
+        
+        // دالة لعرض نتائج الفحوصات
+        function viewTestResults(patientId, patientName) {
+            // إنشاء مودال مخصص لعرض النتائج
+            const modalHTML = `
+                <div class="modal fade" id="resultsModal" tabindex="-1" aria-labelledby="resultsModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="resultsModalLabel">نتائج فحوصات الخديج: ${patientName}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div id="test-results-container">
+                                    <p class="text-center">جاري تحميل النتائج...</p>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // إضافة المودال إلى DOM إذا لم يكن موجودًا
+            if (!document.getElementById('resultsModal')) {
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+            }
+            
+            // تحميل نتائج الفحوصات
+            const resultsContainer = document.getElementById('test-results-container');
+            resultsContainer.innerHTML = '<p class="text-center">جاري تحميل النتائج...</p>';
+            
+            db.collection('lab_tests').where('patientId', '==', patientId).orderBy('timestamp', 'desc')
+            .get()
+            .then((querySnapshot) => {
+                if (querySnapshot.empty) {
+                    resultsContainer.innerHTML = '<p class="text-center">لا توجد فحوصات لهذا الخديج</p>';
+                    return;
+                }
+                
+                let resultsHTML = '';
+                querySnapshot.forEach((doc) => {
+                    const test = doc.data();
+                    const date = test.timestamp ? test.timestamp.toDate() : new Date();
+                    const dateStr = date.toLocaleDateString('en-US');
+                    
+                    // تنسيق حالة الفحص
+                    let statusBadge = '';
+                    if (test.status === 'pending') {
+                        statusBadge = '<span class="badge bg-warning">قيد المعالجة</span>';
+                    } else if (test.status === 'completed') {
+                        statusBadge = '<span class="badge bg-success">مكتمل</span>';
+                    } else {
+                        statusBadge = '<span class="badge bg-secondary">غير معروف</span>';
+                    }
+                    
+                    // تنسيق الأولوية
+                    let priorityBadge = '';
+                    if (test.priority === 'urgent') {
+                        priorityBadge = '<span class="badge bg-danger">عاجل</span>';
+                    } else {
+                        priorityBadge = '<span class="badge bg-info">عادي</span>';
+                    }
+                    
+                    resultsHTML += `
+                        <div class="test-result-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6>${test.department}</h6>
+                                <div>
+                                    ${priorityBadge}
+                                    ${statusBadge}
+                                </div>
+                            </div>
+                            <p><strong>التاريخ:</strong> ${dateStr}</p>
+                            ${test.notes ? `<p><strong>ملاحظات:</strong> ${test.notes}</p>` : ''}
+                            ${test.results ? `
+                                <div class="mt-2">
+                                    <strong>النتائج:</strong>
+                                    <p class="result-${test.results.normal ? 'normal' : 'abnormal'}">
+                                        ${test.results.normal ? 'النتائج طبيعية' : 'هناك نتائج غير طبيعية'}
+                                    </p>
+                                    ${test.results.details ? `<p>${test.results.details}</p>` : ''}
+                                </div>
+                            ` : ''}
+                            <hr>
+                        </div>
+                    `;
+                });
+                
+                resultsContainer.innerHTML = resultsHTML;
+            })
+            .catch((error) => {
+                console.error("Error getting test results: ", error);
+                resultsContainer.innerHTML = '<p class="text-center text-danger">حدث خطأ في تحميل النتائج</p>';
+            });
+            
+            // عرض المودال
+            const resultsModal = new bootstrap.Modal(document.getElementById('resultsModal'));
+            resultsModal.show();
+        }
+        
+        // تحميل الخدج عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', async function() {
+            // تهيئة Supabase أولاً
+            await initializeSupabase();
+            
+            loadPatients();
+        });
+        // ========== بداية كود إدارة الأشعة ========== //
+
+// تهيئة مودال طلب الأشعة
+const radiologyRequestModal = new bootstrap.Modal(document.getElementById('radiologyRequestModal'));
+
+// إرسال طلب أشعة
+document.getElementById('submit-radiology-request').addEventListener('click', function() {
+    const patientId = document.getElementById('radiology-patient-id').value;
+    const patientName = document.getElementById('radiology-patient-name').value;
+    const patientAge = document.getElementById('radiology-patient-age').value;
+    const radiologyType = document.getElementById('radiology-type').value;
+    const radiologyPriority = document.getElementById('radiology-priority').value;
+    const radiologyNotes = document.getElementById('radiology-notes').value;
+    
+    if (!radiologyType) {
+        alert('يرجى اختيار نوع الأشعة');
+        return;
+    }
+    
+    // إضافة الطلب إلى Firestore
+    db.collection('radiology_requests').add({
+        patientId: patientId,
+        patientName: patientName,
+        patientAge: patientAge,
+        department: radiologyType,
+        testType: radiologyType,
+        priority: radiologyPriority,
+        notes: radiologyNotes,
+        status: 'pending',
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    })
+    .then(() => {
+        alert('تم إرسال طلب الأشعة بنجاح!');
+        radiologyRequestModal.hide();
+        document.getElementById('radiology-request-form').reset();
+    })
+    .catch((error) => {
+        console.error("Error adding document: ", error);
+        alert('حدث خطأ أثناء إرسال طلب الأشعة. يرجى المحاولة مرة أخرى.');
+    });
+});
+
+// تهيئة مودال نتائج الأشعة
+const radiologyResultsModal = new bootstrap.Modal(document.getElementById('radiologyResultsModal'));
+
+// عرض نتائج الأشعة
+function viewRadiologyResults(patientId, patientName) {
+    const resultsContainer = document.getElementById('radiology-results-container');
+    resultsContainer.innerHTML = '<p class="text-center">جاري تحميل النتائج...</p>';
+    document.getElementById('results-patient-name').textContent = patientName;
+    
+    // البحث في تقارير الأشعة
+    db.collection('radiology_reports').where('patientId', '==', patientId).orderBy('timestamp', 'desc')
+    .get()
+    .then((querySnapshot) => {
+        if (querySnapshot.empty) {
+            resultsContainer.innerHTML = '<p class="text-center">لا توجد نتائج أشعة لهذا المريض</p>';
+            return;
+        }
+        
+        let resultsHTML = '';
+        querySnapshot.forEach((doc) => {
+            const report = doc.data();
+            const date = report.timestamp ? report.timestamp.toDate() : new Date();
+            const dateStr = date.toLocaleDateString('en-US');
+            
+            resultsHTML += `
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6>${report.radiologyType} - ${dateStr}</h6>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>طبيب الأشعة:</strong> ${report.radiologist}</p>
+                        <p><strong>التقرير:</strong> ${report.report}</p>
+                        ${report.notes ? `<p><strong>ملاحظات:</strong> ${report.notes}</p>` : ''}
+                        
+                        ${report.images && report.images.length > 0 ? `
+                        <div class="mt-3">
+                            <h6>صور الأشعة:</h6>
+                            <div class="image-gallery">
+                                ${report.images.map((url, index) => `
+                                    <div class="gallery-item">
+                                        <img src="${url}" alt="صورة أشعة ${index + 1}">
+                                        <div class="gallery-item-overlay">صورة ${index + 1}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        });
+        
+        resultsContainer.innerHTML = resultsHTML;
+        radiologyResultsModal.show();
+    })
+    .catch((error) => {
+        console.error("Error getting radiology results: ", error);
+        resultsContainer.innerHTML = '<p class="text-center text-danger">حدث خطأ في تحميل النتائج</p>';
+    });
+}
+
+// إضافة معالجات الأحداث بعد تحميل البيانات
+function addRadiologyEventListeners() {
+    // معالجات الأحداث لأزرار طلب الأشعة
+    document.querySelectorAll('.request-radiology').forEach(button => {
+        button.addEventListener('click', function() {
+            const patientId = this.getAttribute('data-id');
+            const patientName = this.getAttribute('data-name');
+            const patientAge = this.getAttribute('data-age');
+            
+            document.getElementById('radiology-patient-id').value = patientId;
+            document.getElementById('radiology-patient-name').value = patientName;
+            document.getElementById('radiology-patient-age').value = patientAge;
+            
+            radiologyRequestModal.show();
+        });
+    });
+    
+    // معالجات الأحداث لأزرار عرض نتائج الأشعة
+    document.querySelectorAll('.view-radiology-results').forEach(button => {
+        button.addEventListener('click', function() {
+            const patientId = this.getAttribute('data-id');
+            const patientName = this.getAttribute('data-name');
+            viewRadiologyResults(patientId, patientName);
+        });
+    });
+}
+
+// استدعاء الدالة بعد تحميل المرضى
+// ستقوم باستدعاء addRadiologyEventListeners() بعد تحميل قائمة المرضى
+
+// ========== نهاية كود إدارة الأشعة ========== //
+   // إرسال طلب فحص سونار
+document.getElementById('submit-ultrasound-request').addEventListener('click', function() {
+    const patientName = document.getElementById('patient-name').value;
+    const patientAge = document.getElementById('patient-age').value;
+    const ultrasoundType = document.getElementById('ultrasound-type').value;
+    const priority = document.getElementById('priority').value;
+    const notes = document.getElementById('ultrasound-notes').value;
+    
+    if (!patientName || !patientAge || !ultrasoundType) {
+        alert('يرجى ملء جميع الحقول المطلوبة');
+        return;
+    }
+    
+    // حفظ الطلب في Firestore
+    db.collection('ultrasound_requests').add({
+        patientName: patientName,
+        patientAge: patientAge,
+        referringDepartment: 'الطوارئ', // سيتم تغيير هذا حسب القسم
+        ultrasoundType: ultrasoundType,
+        priority: priority,
+        notes: notes,
+        status: 'pending',
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    })
+    .then(() => {
+        alert('تم إرسال طلب فحص السونار بنجاح!');
+        document.getElementById('ultrasound-request-form').reset();
+        $('#requestUltrasoundModal').modal('hide');
+    })
+    .catch((error) => {
+        console.error("Error adding document: ", error);
+        alert('حدث خطأ أثناء إرسال الطلب. يرجى المحاولة مرة أخرى.');
+    });
+});
+   </script>
+</body>
+</html>

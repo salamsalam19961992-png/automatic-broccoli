@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة قسم العمليات</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- إضافة Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- ربط Supabase -->
+    <script type="module" src="supabase-integration.js"></script>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --secondary: #6c757d;
+            --success: #198754;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #0dcaf0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --surgery-primary: #6610f2;
+            --surgery-secondary: #4d08b5;
+            --sidebar-width: 250px;
+            --sidebar-collapsed-width: 70px;
+        }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            transition: margin-right 0.3s;
+        }
+        
+        /* الشريط الجانبي */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100vh;
+            width: var(--sidebar-width);
+            background: linear-gradient(135deg, var(--surgery-primary), var(--surgery-secondary));
+            color: white;
+            transition: width 0.3s;
+            z-index: 1000;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            overflow-x: hidden;
+        }
+        
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+        
+        .sidebar-header {
+            padding: 20px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .sidebar-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .sidebar-header h3 {
+            display: none;
+        }
+        
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        .sidebar-menu {
+            padding: 15px 0;
+        }
+        
+        .sidebar-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-right: 3px solid white;
+        }
+        
+        .sidebar-icon {
+            margin-left: 10px;
+            font-size: 1.2rem;
+            min-width: 25px;
+            text-align: center;
+        }
+        
+        .sidebar-text {
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .sidebar-text {
+            display: none;
+        }
+        
+        .main-content {
+            margin-right: var(--sidebar-width);
+            transition: margin-right 0.3s;
+        }
+        
+        .main-content.expanded {
+            margin-right: var(--sidebar-collapsed-width);
+        }
+        
+        /* تعديلات على الهيدر */
+        .hospital-header {
+            background: linear-gradient(135deg, var(--surgery-primary), var(--surgery-secondary));
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        /* أنماط البطاقات */
+        .surgery-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .surgery-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .patient-table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .btn-surgery {
+            background-color: var(--surgery-primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-surgery:hover {
+            background-color: var(--surgery-secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-tabs .nav-link {
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: var(--secondary);
+            font-weight: 500;
+            padding: 12px 20px;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--surgery-primary);
+            border-bottom: 3px solid var(--surgery-primary);
+            background: transparent;
+        }
+        
+        .form-control, .form-select {
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(102, 16, 242, 0.2);
+            border-color: var(--surgery-primary);
+        }
+        
+        .section-title {
+            position: relative;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 60px;
+            height: 4px;
+            background: var(--surgery-primary);
+            border-radius: 2px;
+        }
+        
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .status-pending {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .status-in-progress {
+            background-color: var(--info);
+            color: white;
+        }
+        
+        .status-completed {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .status-referred {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .referral-badge {
+            background-color: var(--surgery-primary);
+            color: white;
+        }
+        
+        .operation-room {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--surgery-primary);
+        }
+        
+        .room-busy {
+            border-left-color: var(--danger);
+        }
+        
+        .room-available {
+            border-left-color: var(--success);
+        }
+        
+        .room-cleaning {
+            border-left-color: var(--warning);
+        }
+        
+        .surgeon-card {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            background: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .surgeon-img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 10px;
+            border: 3px solid var(--surgery-primary);
+        }
+        
+        /* أنماط جديدة للأقسام */
+        .department-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .department-women {
+            background-color: #e83e8c;
+            color: white;
+        }
+        
+        .department-children {
+            background-color: #20c997;
+            color: white;
+        }
+        
+        .btn-transfer {
+            margin-left: 5px;
+            font-size: 0.8rem;
+        }
+        
+        .btn-pediatrics {
+            background-color: #20c997;
+            color: white;
+        }
+        
+        .btn-obstetrics {
+            background-color: #e83e8c;
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .stats-number {
+                font-size: 2rem;
+            }
+            
+            .sidebar {
+                width: var(--sidebar-collapsed-width);
+            }
+            
+            .sidebar:not(.collapsed) {
+                width: var(--sidebar-width);
+            }
+            
+            .main-content {
+                margin-right: var(--sidebar-collapsed-width);
+            }
+            
+            .main-content.expanded {
+                margin-right: var(--sidebar-width);
+            }
+        }
+        
+        /* مؤشر التحميل */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            display: none;
+        }
+        
+        .connection-status {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .connection-online {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .connection-offline {
+            background-color: var(--danger);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- مؤشر التحميل -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">جاري التحميل...</span>
+        </div>
+    </div>
+
+    <!-- حالة الاتصال -->
+    <div id="connection-status" class="connection-status connection-offline">
+        <i class="fas fa-wifi-slash"></i>
+        <span>جاري الاتصال بقاعدة البيانات...</span>
+    </div>
+
+    <!-- الشريط الجانبي -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>أقسام المستشفى</h3>
+            <button class="toggle-btn" id="sidebar-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <div class="sidebar-menu">
+            <a href="index.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-ambulance"></i></span>
+                <span class="sidebar-text">قسم الطوارئ</span>
+            </a>
+            <a href="consultation.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-stethoscope"></i></span>
+                <span class="sidebar-text">قسم الاستشارية</span>
+            </a>
+            <a href="lab.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-flask"></i></span>
+                <span class="sidebar-text">قسم المختبر</span>
+            </a>
+            <a href="nicu.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">قسم الخدج</span>
+            </a>
+            <a href="nicu_sterile.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-shield-alt"></i></span>
+                <span class="sidebar-text">قسم الخدج المعقم</span>
+            </a>
+            <a href="pediatrics-unit.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-child"></i></span>
+                <span class="sidebar-text">وحدة الأطفال</span>
+            </a>
+            <a href="rcu.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+                <span class="sidebar-text">العناية المركزة</span>
+            </a>
+            <a href="radiology.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-x-ray"></i></span>
+                <span class="sidebar-text">قسم الأشعة</span>
+            </a>
+            <a href="dental.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-tooth"></i></span>
+                <span class="sidebar-text">وحدة الأسنان</span>
+            </a>
+            <a href="surgery.html" class="sidebar-item active">
+                <span class="sidebar-icon"><i class="fas fa-syringe"></i></span>
+                <span class="sidebar-text">قسم العمليات</span>
+            </a>
+            <a href="delivery-room.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">صالة الولادة</span>
+            </a>
+            <a href="blood-bank.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+                <span class="sidebar-text">مصرف الدم</span>
+            </a>
+            <a href="نظام كامل.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-home"></i></span>
+                <span class="sidebar-text">الصفحة الرئيسية</span>
+            </a>
+            <a href="obstetrics-wards.html" class="sidebar-item">
+                <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+                <span class="sidebar-text">قسم ردهات النسائية</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-content" id="main-content">
+        <!-- الهيدر -->
+        <header class="hospital-header">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-syringe fa-3x me-3"></i>
+                        <div>
+                            <h1 class="h2 mb-0">مستشفى النسائية والاطفال التعليمي</h1>
+                            <p class="mb-0">نظام إدارة قسم العمليات العامة</p>
+                        </div>
+                    </div>
+                    <div class="d-flex">
+                        <div class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded me-2">
+                            <i class="fas fa-clock me-2"></i>
+                            <span id="current-time">00:00:00</span>
+                        </div>
+                        <div class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded">
+                            <i class="fas fa-calendar me-2"></i>
+                            <span id="current-date">--/--/----</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="container my-4">
+            <div class="row">
+                <!-- الإحصائيات -->
+                <div class="col-md-3 mb-4">
+                    <div class="surgery-card stats-card bg-white">
+                        <i class="fas fa-procedures fa-2x text-primary mb-2"></i>
+                        <h3 class="stats-number" id="total-patients">0</h3>
+                        <p class="text-muted">إجمالي المرضى</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="surgery-card stats-card bg-white">
+                        <i class="fas fa-user-clock fa-2x text-warning mb-2"></i>
+                        <h3 class="stats-number" id="pending-surgeries">0</h3>
+                        <p class="text-muted">عمليات قيد الانتظار</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="surgery-card stats-card bg-white">
+                        <i class="fas fa-procedure-blank fa-2x text-info mb-2"></i>
+                        <h3 class="stats-number" id="in-surgery">0</h3>
+                        <p class="text-muted">عمليات جارية</p>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="surgery-card stats-card bg-white">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                        <h3 class="stats-number" id="completed-surgeries">0</h3>
+                        <p class="text-muted">عمليات منتهية</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="referrals-tab" data-bs-toggle="tab" data-bs-target="#referrals" type="button" role="tab">الإحالات الواردة</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="list-tab" data-bs-toggle="tab" data-bs-target="#list" type="button" role="tab">قائمة العمليات</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="rooms-tab" data-bs-toggle="tab" data-bs-target="#rooms" type="button" role="tab">غرف العمليات</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="requests-tab" data-bs-toggle="tab" data-bs-target="#requests" type="button" role="tab">الفحوصات المطلوبة</button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="myTabContent">
+                        <!-- الإحالات الواردة -->
+                        <div class="tab-pane fade show active" id="referrals" role="tabpanel">
+                            <div class="surgery-card bg-white p-4">
+                                <h3 class="section-title">الإحالات الواردة من الأقسام الأخرى</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>اسم المريض</th>
+                                                <th>العمر</th>
+                                                <th>القسم المحول</th>
+                                                <th>التشخيص</th>
+                                                <th>نوع العملية</th>
+                                                <th>درجة الإلحاح</th>
+                                                <th>التاريخ</th>
+                                                <th>الإجراءات</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="referrals-table-body">
+                                            <tr>
+                                                <td colspan="8" class="text-center">جاري تحميل البيانات...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- قائمة العمليات -->
+                        <div class="tab-pane fade" id="list" role="tabpanel">
+                            <div class="surgery-card bg-white p-4">
+                                <h3 class="section-title">قائمة العمليات المجدولة</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>اسم المريض</th>
+                                                <th>العمر</th>
+                                                <th>نوع العملية</th>
+                                                <th>الجَراح</th>
+                                                <th>غرفة العمليات</th>
+                                                <th>موعد العملية</th>
+                                                <th>الحالة</th>
+                                                <th>الإجراءات</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="surgeries-table-body">
+                                            <tr>
+                                                <td colspan="8" class="text-center">جاري تحميل البيانات...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- غرف العمليات -->
+                        <div class="tab-pane fade" id="rooms" role="tabpanel">
+                            <div class="surgery-card bg-white p-4">
+                                <h3 class="section-title">حالة غرف العمليات</h3>
+                                <div class="row" id="operation-rooms-container">
+                                    <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                                </div>
+                                
+                                <h3 class="section-title mt-5">فريق الجراحة</h3>
+                                <div class="row" id="surgeons-container">
+                                    <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- الفحوصات المطلوبة -->
+                        <div class="tab-pane fade" id="requests" role="tabpanel">
+                            <div class="surgery-card bg-white p-4">
+                                <h3 class="section-title">الفحوصات المطلوبة من الأقسام الأخرى</h3>
+                                <div class="mb-4">
+                                    <button class="btn btn-surgery" data-bs-toggle="modal" data-bs-target="#requestModal">
+                                        <i class="fas fa-plus-circle me-2"></i> طلب فحص جديد
+                                    </button>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>نوع الفحص</th>
+                                                <th>اسم المريض</th>
+                                                <th>السبب</th>
+                                                <th>القسم المطلوب</th>
+                                                <th>درجة الإلحاح</th>
+                                                <th>الحالة</th>
+                                                <th>التاريخ</th>
+                                                <th>الإجراءات</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="requests-table-body">
+                                            <tr>
+                                                <td colspan="8" class="text-center">جاري تحميل البيانات...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- التذييل -->
+        <footer style="background-color: #4d08b5; color: white;" class="py-4 mt-5">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>مستشفى النسائية والاطفال التعليمي</h5>
+                        <p>قسم العمليات العامة - رعاية جراحية متكاملة</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <p>© 2025 نظام إدارة المستشفى. جميع الحقوق محفوظة.</p>
+                        <p>قسم العمليات - الإصدار 1.0</p>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- مودال طلب فحص -->
+    <div class="modal fade" id="requestModal" tabindex="-1" aria-labelledby="requestModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="requestModalLabel">طلب فحص من قسم آخر</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="request-form">
+                        <div class="mb-3">
+                            <label for="request-patient" class="form-label">اختر المريض</label>
+                            <select class="form-select" id="request-patient" required>
+                                <option value="" selected disabled>اختر المريض</option>
+                                <!-- سيتم ملء الخيارات من خلال JavaScript -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="request-type" class="form-label">نوع الفحص</label>
+                            <select class="form-select" id="request-type" required>
+                                <option value="" selected disabled>اختر نوع الفحص</option>
+                                <option value="xray">أشعة عادية</option>
+                                <option value="ct">أشعة مقطعية</option>
+                                <option value="mri">رنين مغناطيسي</option>
+                                <option value="ultrasound">سونار</option>
+                                <option value="blood">تحليل دم</option>
+                                <option value="urine">تحليل بول</option>
+                                <option value="biopsy">عينة نسيج</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="request-department" class="form-label">القسم المطلوب</label>
+                            <select class="form-select" id="request-department" required>
+                                <option value="" selected disabled>اختر القسم المطلوب</option>
+                                <option value="radiology">قسم الأشعة</option>
+                                <option value="lab">المختبر</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="request-reason" class="form-label">سبب الطلب</label>
+                            <textarea class="form-control" id="request-reason" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="request-urgency" class="form-label">درجة الإلحاح</label>
+                            <select class="form-select" id="request-urgency" required>
+                                <option value="normal">عادي</option>
+                                <option value="urgent">عاجل</option>
+                                <option value="emergency">طارئ</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-surgery" id="submit-request">إرسال الطلب</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال تفاصيل العملية -->
+    <div class="modal fade" id="surgeryDetailsModal" tabindex="-1" aria-labelledby="surgeryDetailsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="surgeryDetailsModalLabel">تفاصيل العملية</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="surgery-details-form">
+                        <input type="hidden" id="surgery-id">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="detail-patient" class="form-label">اسم المريض</label>
+                                <input type="text" class="form-control" id="detail-patient" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="detail-type" class="form-label">نوع العملية</label>
+                                <input type="text" class="form-control" id="detail-type" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="detail-surgeon" class="form-label">الجَراح</label>
+                                <select class="form-select" id="detail-surgeon">
+                                    <!-- سيتم ملء الخيارات من خلال JavaScript -->
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="detail-room" class="form-label">غرفة العمليات</label>
+                                <select class="form-select" id="detail-room">
+                                    <!-- سيتم ملء الخيارات من خلال JavaScript -->
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="detail-date" class="form-label">تاريخ العملية</label>
+                                <input type="datetime-local" class="form-control" id="detail-date">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="detail-status" class="form-label">حالة العملية</label>
+                                <select class="form-select" id="detail-status">
+                                    <option value="pending">معلقة</option>
+                                    <option value="in-progress">قيد التنفيذ</option>
+                                    <option value="completed">منتهية</option>
+                                    <option value="cancelled">ملغاة</option>
+                                </select>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="detail-notes" class="form-label">ملاحظات العملية</label>
+                                <textarea class="form-control" id="detail-notes" rows="4"></textarea>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="detail-complications" class="form-label">المضاعفات (إن وجدت)</label>
+                                <textarea class="form-control" id="detail-complications" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-surgery" id="save-surgery-details">حفظ التغييرات</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap & jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // متغيرات Supabase
+        let supabaseClient = null;
+        let useSupabase = false;
+        
+        // تهيئة Supabase
+        async function initializeSupabase() {
+            try {
+                if (window.SupabaseAPI) {
+                    supabaseClient = window.SupabaseAPI;
+                    useSupabase = true;
+                    console.log('✅ تم ربط Supabase بنجاح - قسم الجراحة');
+                    showNotification('تم ربط قاعدة البيانات بنجاح', 'success');
+                } else {
+                    console.log('⚠️ Supabase غير متاح، سيتم استخدام Firebase');
+                    useSupabase = false;
+                }
+            } catch (error) {
+                console.error('خطأ في تهيئة Supabase:', error);
+                useSupabase = false;
+            }
+        }
+        
+        // دالة عرض الإشعارات
+        function showNotification(message, type = 'info') {
+            const alertClass = {
+                'success': 'alert-success',
+                'error': 'alert-danger',
+                'warning': 'alert-warning',
+                'info': 'alert-info'
+            }[type] || 'alert-info';
+            
+            const notification = `
+                <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; left: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', notification);
+            
+            // إزالة الإشعار تلقائياً بعد 5 ثوان
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                if (alerts.length > 0) {
+                    alerts[alerts.length - 1].remove();
+                }
+            }, 5000);
+        }
+        
+        // تهيئة Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+            authDomain: "salam-17ac4.firebaseapp.com",
+            projectId: "salam-17ac4",
+            storageBucket: "salam-17ac4.firebasestorage.app",
+            messagingSenderId: "265100802087",
+            appId: "1:265100802087:web:8249484dee40b241bdb602"
+        };
+        
+        // تهيئة Firebase
+        let db = null;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            updateConnectionStatus(true, 'تم الاتصال بـ Firebase بنجاح');
+        } catch (error) {
+            console.error('Error initializing Firebase:', error);
+            updateConnectionStatus(false, 'خطأ في تهيئة Firebase');
+        }
+        
+        // متغيرات التطبيق
+        let patients = [];
+        let surgeries = [];
+        let referrals = [];
+        let requests = [];
+        let currentEditingSurgeryId = null;
+        
+        // تهيئة التطبيق عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', async function() {
+            // تهيئة Supabase أولاً
+            await initializeSupabase();
+            
+            // تحديث الوقت والتاريخ
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            
+            // تهيئة الشريط الجانبي
+            document.getElementById('sidebar-toggle').addEventListener('click', function() {
+                const sidebar = document.getElementById('sidebar');
+                const mainContent = document.getElementById('main-content');
+                sidebar.classList.toggle('collapsed');
+                mainContent.classList.toggle('expanded');
+            });
+            
+            // تحميل البيانات من Firebase
+            if (db) {
+                loadReferrals();
+                loadSurgeries();
+                loadOperationRooms();
+                loadRequests();
+            } else {
+                document.getElementById('referrals-table-body').innerHTML = 
+                    '<tr><td colspan="8" class="text-center text-danger">خطأ في الاتصال بقاعدة البيانات</td></tr>';
+            }
+            
+            // إعداد مستمعين لأزرار التبويبات
+            document.getElementById('referrals-tab').addEventListener('click', function() {
+                loadReferrals();
+            });
+            
+            document.getElementById('list-tab').addEventListener('click', function() {
+                loadSurgeries();
+            });
+            
+            document.getElementById('rooms-tab').addEventListener('click', function() {
+                loadOperationRooms();
+            });
+            
+            document.getElementById('requests-tab').addEventListener('click', function() {
+                loadRequests();
+            });
+            
+            // إعداد مستمعين للأزرار
+            document.getElementById('submit-request').addEventListener('click', submitRequest);
+            document.getElementById('save-surgery-details').addEventListener('click', saveSurgeryDetails);
+        });
+        
+        // تحديث حالة الاتصال في واجهة المستخدم
+        function updateConnectionStatus(online, message) {
+            const statusElement = document.getElementById('connection-status');
+            
+            if (online) {
+                statusElement.className = 'connection-status connection-online';
+                statusElement.innerHTML = `<i class="fas fa-wifi"></i> <span>${message}</span>`;
+            } else {
+                statusElement.className = 'connection-status connection-offline';
+                statusElement.innerHTML = `<i class="fas fa-wifi-slash"></i> <span>${message}</span>`;
+            }
+        }
+        
+        // إظهار/إخفاء مؤشر التحميل
+        function showLoading(show) {
+            document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none';
+        }
+        
+        // تحديث الوقت والتاريخ
+        function updateDateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ar-SA');
+            const dateStr = now.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            document.getElementById('current-time').textContent = timeStr;
+            document.getElementById('current-date').textContent = dateStr;
+        }
+        
+        // تحميل الإحالات الواردة من Firebase
+        function loadReferrals() {
+            if (!db) return;
+            
+            showLoading(true);
+            
+            db.collection('surgeryReferrals').orderBy('timestamp', 'desc').get()
+                .then(snapshot => {
+                    referrals = [];
+                    snapshot.forEach(doc => {
+                        const referral = doc.data();
+                        referral.id = doc.id;
+                        referrals.push(referral);
+                    });
+                    
+                    displayReferrals(referrals);
+                })
+                .catch(error => {
+                    console.error('Error loading referrals: ', error);
+                    document.getElementById('referrals-table-body').innerHTML = 
+                        '<tr><td colspan="8" class="text-center text-danger">خطأ في تحميل البيانات</td></tr>';
+                })
+                .finally(() => {
+                    showLoading(false);
+                });
+        }
+        
+        // عرض الإحالات في الجدول
+        function displayReferrals(referralsList) {
+            const tableBody = document.getElementById('referrals-table-body');
+            tableBody.innerHTML = '';
+            
+            if (referralsList.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8" class="text-center">لا توجد إحالات واردة</td></tr>';
+                return;
+            }
+            
+            referralsList.forEach(referral => {
+                const row = document.createElement('tr');
+                
+                // تنسيق الوقت
+                let referralDate = 'غير محدد';
+                if (referral.timestamp) {
+                    if (referral.timestamp.toDate) {
+                        referralDate = referral.timestamp.toDate().toLocaleDateString('en-US');
+                    } else if (referral.timestamp instanceof Date) {
+                        referralDate = referral.timestamp.toLocaleDateString('en-US');
+                    }
+                }
+                
+                // تنسيق قسم الإحالة
+                let departmentBadge = '';
+                if (referral.referringDepartment === 'emergency') {
+                    departmentBadge = '<span class="department-badge department-women">قسم الطوارئ</span>';
+                } else if (referral.referringDepartment === 'consultation') {
+                    departmentBadge = '<span class="department-badge department-children">قسم الاستشارية</span>';
+                } else {
+                    departmentBadge = `<span class="department-badge">${referral.referringDepartment}</span>`;
+                }
+                
+                row.innerHTML = `
+                    <td>${referral.patientName}</td>
+                    <td>${referral.patientAge || 'غير محدد'}</td>
+                    <td>${departmentBadge}</td>
+                    <td>${referral.diagnosis || referral.reason || 'غير محدد'}</td>
+                    <td>${referral.surgeryType || 'غير محدد'}</td>
+                    <td>${referral.urgency === 'emergency' ? 'طارئ' : referral.urgency === 'urgent' ? 'عاجل' : 'عادي'}</td>
+                    <td>${referralDate}</td>
+                    <td>
+                        <button class="btn btn-sm btn-success accept-referral" data-id="${referral.id}">
+                            <i class="fas fa-check"></i> قبول
+                        </button>
+                        <button class="btn btn-sm btn-danger reject-referral" data-id="${referral.id}">
+                            <i class="fas fa-times"></i> رفض
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // إضافة معالجات الأحداث للأزرار
+            document.querySelectorAll('.accept-referral').forEach(button => {
+                button.addEventListener('click', function() {
+                    const referralId = this.getAttribute('data-id');
+                    acceptReferral(referralId);
+                });
+            });
+            
+            document.querySelectorAll('.reject-referral').forEach(button => {
+                button.addEventListener('click', function() {
+                    const referralId = this.getAttribute('data-id');
+                    rejectReferral(referralId);
+                });
+            });
+        }
+        
+        // تحميل العمليات من Firebase
+        function loadSurgeries() {
+            if (!db) return;
+            
+            showLoading(true);
+            
+            db.collection('surgeries').orderBy('scheduledDate', 'desc').get()
+                .then(snapshot => {
+                    surgeries = [];
+                    snapshot.forEach(doc => {
+                        const surgery = doc.data();
+                        surgery.id = doc.id;
+                        surgeries.push(surgery);
+                    });
+                    
+                    displaySurgeries(surgeries);
+                    updateSurgeryStats(surgeries);
+                })
+                .catch(error => {
+                    console.error('Error loading surgeries: ', error);
+                    document.getElementById('surgeries-table-body').innerHTML = 
+                        '<tr><td colspan="8" class="text-center text-danger">خطأ في تحميل البيانات</td></tr>';
+                })
+                .finally(() => {
+                    showLoading(false);
+                });
+        }
+        
+        // عرض العمليات في الجدول
+        function displaySurgeries(surgeriesList) {
+            const tableBody = document.getElementById('surgeries-table-body');
+            tableBody.innerHTML = '';
+            
+            if (surgeriesList.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8" class="text-center">لا توجد عمليات مجدولة</td></tr>';
+                return;
+            }
+            
+            surgeriesList.forEach(surgery => {
+                const row = document.createElement('tr');
+                
+                // تنسيق الحالة
+                let statusBadge = '';
+                if (surgery.status === 'pending') {
+                    statusBadge = '<span class="status-badge status-pending">معلقة</span>';
+                } else if (surgery.status === 'in-progress') {
+                    statusBadge = '<span class="status-badge status-in-progress">قيد التنفيذ</span>';
+                } else if (surgery.status === 'completed') {
+                    statusBadge = '<span class="status-badge status-completed">منتهية</span>';
+                } else {
+                    statusBadge = '<span class="status-badge status-referred">ملغاة</span>';
+                }
+                
+                // تنسيق الوقت
+                let surgeryDate = 'غير محدد';
+                if (surgery.scheduledDate) {
+                    if (surgery.scheduledDate.toDate) {
+                        surgeryDate = surgery.scheduledDate.toDate().toLocaleDateString('en-US');
+                    } else if (surgery.scheduledDate instanceof Date) {
+                        surgeryDate = surgery.scheduledDate.toLocaleDateString('en-US');
+                    }
+                }
+                
+                row.innerHTML = `
+                    <td>${surgery.patientName}</td>
+                    <td>${surgery.patientAge}</td>
+                    <td>${surgery.surgeryType}</td>
+                    <td>${surgery.surgeon || 'لم يتم التعيين'}</td>
+                    <td>${surgery.operationRoom || 'لم يتم التعيين'}</td>
+                    <td>${surgeryDate}</td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary view-surgery-details" data-id="${surgery.id}">
+                            <i class="fas fa-eye"></i> تفاصيل
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger cancel-surgery" data-id="${surgery.id}">
+                            <i class="fas fa-times"></i> إلغاء
+                        </button>
+                        <button class="btn btn-sm btn-transfer btn-pediatrics transfer-patient" data-id="${surgery.id}" data-department="pediatrics">
+                            <i class="fas fa-child"></i> أطفال
+                        </button>
+                        <button class="btn btn-sm btn-transfer btn-obstetrics transfer-patient" data-id="${surgery.id}" data-department="obstetrics">
+                            <i class="fas fa-female"></i> نسائية
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // إضافة معالجات الأحداث للأزرار
+            document.querySelectorAll('.view-surgery-details').forEach(button => {
+                button.addEventListener('click', function() {
+                    const surgeryId = this.getAttribute('data-id');
+                    showSurgeryDetails(surgeryId);
+                });
+            });
+            
+            document.querySelectorAll('.cancel-surgery').forEach(button => {
+                button.addEventListener('click', function() {
+                    const surgeryId = this.getAttribute('data-id');
+                    cancelSurgery(surgeryId);
+                });
+            });
+            
+            document.querySelectorAll('.transfer-patient').forEach(button => {
+                button.addEventListener('click', function() {
+                    const surgeryId = this.getAttribute('data-id');
+                    const department = this.getAttribute('data-department');
+                    transferPatient(surgeryId, department);
+                });
+            });
+        }
+        
+        // تحميل غرف العمليات والجراحين
+        function loadOperationRooms() {
+            const roomsContainer = document.getElementById('operation-rooms-container');
+            roomsContainer.innerHTML = '';
+            
+            // بيانات افتراضية لغرف العمليات
+            const operationRooms = [
+                { id: 1, name: "غرفة العمليات 1", status: "available", equipment: "مجهزة بالكامل" },
+                { id: 2, name: "غرفة العمليات 2", status: "busy", equipment: "مجهزة بالكامل", currentSurgery: "استئصال الزائدة الدودية" },
+                { id: 3, name: "غرفة العمليات 3", status: "cleaning", equipment: "قيد التعقيم" },
+                { id: 4, name: "غرفة العمليات 4", status: "available", equipment: "مجهزة بالكامل" }
+            ];
+            
+            operationRooms.forEach(room => {
+                let statusText = '';
+                let statusClass = '';
+                
+                if (room.status === 'available') {
+                    statusText = 'متاحة';
+                    statusClass = 'room-available';
+                } else if (room.status === 'busy') {
+                    statusText = 'مشغولة';
+                    statusClass = 'room-busy';
+                } else {
+                    statusText = 'قيد التنظيف';
+                    statusClass = 'room-cleaning';
+                }
+                
+                const roomCard = document.createElement('div');
+                roomCard.className = 'col-md-6 col-lg-3 mb-4';
+                roomCard.innerHTML = `
+                    <div class="operation-room ${statusClass}">
+                        <h5>${room.name}</h5>
+                        <p class="mb-1"><strong>الحالة:</strong> ${statusText}</p>
+                        <p class="mb-1"><strong>التجهيزات:</strong> ${room.equipment}</p>
+                        ${room.currentSurgery ? `<p class="mb-0"><strong>العملية الحالية:</strong> ${room.currentSurgery}</p>` : ''}
+                    </div>
+                `;
+                
+                roomsContainer.appendChild(roomCard);
+            });
+            
+            const surgeonsContainer = document.getElementById('surgeons-container');
+            surgeonsContainer.innerHTML = '';
+            
+            // بيانات افتراضية للجراحين
+            const surgeons = [
+                { id: 1, name: "د. أحمد السعدي", specialty: "جراحة عامة", image: "https://placehold.co/100x100?text=د.أحمد", available: true },
+                { id: 2, name: "د. سارة محمد", specialty: "جراحة أطفال", image: "https://placehold.co/100x100?text=د.سارة", available: false },
+                { id: 3, name: "د. خالد العلي", specialty: "جراحة نسائية", image: "https://placehold.co/100x100?text=د.خالد", available: true },
+                { id: 4, name: "د. فاطمة ناصر", specialty: "تخدير", image: "https://placehold.co/100x100?text=د.فاطمة", available: true }
+            ];
+            
+            surgeons.forEach(surgeon => {
+                const surgeonCard = document.createElement('div');
+                surgeonCard.className = 'col-md-6 col-lg-3 mb-4';
+                surgeonCard.innerHTML = `
+                    <div class="surgeon-card">
+                        <img src="${surgeon.image}" alt="${surgeon.name}" class="surgeon-img">
+                        <h6>${surgeon.name}</h6>
+                        <p class="text-muted mb-1">${surgeon.specialty}</p>
+                        <span class="badge ${surgeon.available ? 'bg-success' : 'bg-danger'}">
+                            ${surgeon.available ? 'متاح' : 'مشغول'}
+                        </span>
+                    </div>
+                `;
+                
+                surgeonsContainer.appendChild(surgeonCard);
+            });
+        }
+        
+        // تحميل طلبات الفحوصات من Firebase
+        function loadRequests() {
+            if (!db) return;
+            
+            showLoading(true);
+            
+            db.collection('surgeryRequests').orderBy('timestamp', 'desc').get()
+                .then(snapshot => {
+                    requests = [];
+                    snapshot.forEach(doc => {
+                        const request = doc.data();
+                        request.id = doc.id;
+                        requests.push(request);
+                    });
+                    
+                    displayRequests(requests);
+                })
+                .catch(error => {
+                    console.error('Error loading requests: ', error);
+                    document.getElementById('requests-table-body').innerHTML = 
+                        '<tr><td colspan="8" class="text-center text-danger">خطأ في تحميل البيانات</td></tr>';
+                })
+                .finally(() => {
+                    showLoading(false);
+                });
+        }
+        
+        // عرض طلبات الفحوصات في الجدول
+        function displayRequests(requestsList) {
+            const tableBody = document.getElementById('requests-table-body');
+            tableBody.innerHTML = '';
+            
+            if (requestsList.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8" class="text-center">لا توجد طلبات</td></tr>';
+                return;
+            }
+            
+            requestsList.forEach(request => {
+                const row = document.createElement('tr');
+                
+                // تنسيق الوقت
+                let requestDate = 'غير محدد';
+                if (request.timestamp) {
+                    if (request.timestamp.toDate) {
+                        requestDate = request.timestamp.toDate().toLocaleDateString('en-US');
+                    } else if (request.timestamp instanceof Date) {
+                        requestDate = request.timestamp.toLocaleDateString('en-US');
+                    }
+                }
+                
+                // تنسيق الحالة
+                let statusBadge = '';
+                if (request.status === 'pending') {
+                    statusBadge = '<span class="status-badge status-pending">قيد الانتظار</span>';
+                } else if (request.status === 'in-progress') {
+                    statusBadge = '<span class="status-badge status-in-progress">قيد المعالجة</span>';
+                } else if (request.status === 'completed') {
+                    statusBadge = '<span class="status-badge status-completed">مكتمل</span>';
+                } else {
+                    statusBadge = '<span class="status-badge status-referred">مرفوض</span>';
+                }
+                
+                // تنسيق نوع الفحص
+                let requestTypeText = '';
+                switch(request.requestType) {
+                    case 'xray': requestTypeText = 'أشعة عادية'; break;
+                    case 'ct': requestTypeText = 'أشعة مقطعية'; break;
+                    case 'mri': requestTypeText = 'رنين مغناطيسي'; break;
+                    case 'ultrasound': requestTypeText = 'سونار'; break;
+                    case 'blood': requestTypeText = 'تحليل دم'; break;
+                    case 'urine': requestTypeText = 'تحليل بول'; break;
+                    case 'biopsy': requestTypeText = 'عينة نسيج'; break;
+                    default: requestTypeText = request.requestType;
+                }
+                
+                // تنسيق القسم المطلوب
+                let departmentText = '';
+                switch(request.department) {
+                    case 'radiology': departmentText = 'قسم الأشعة'; break;
+                    case 'lab': departmentText = 'المختبر'; break;
+                    default: departmentText = request.department;
+                }
+                
+                row.innerHTML = `
+                    <td>${requestTypeText}</td>
+                    <td>${request.patientName}</td>
+                    <td>${request.reason}</td>
+                    <td>${departmentText}</td>
+                    <td>${request.urgency === 'emergency' ? 'طارئ' : request.urgency === 'urgent' ? 'عاجل' : 'عادي'}</td>
+                    <td>${statusBadge}</td>
+                    <td>${requestDate}</td>
+                    <td>
+                        ${request.status === 'completed' ? `
+                        <button class="btn btn-sm btn-outline-info view-results" data-id="${request.id}">
+                            <i class="fas fa-file-medical"></i> النتائج
+                        </button>
+                        ` : `
+                        <button class="btn btn-sm btn-outline-danger cancel-request" data-id="${request.id}">
+                            <i class="fas fa-times"></i> إلغاء
+                        </button>
+                        `}
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // إضافة معالجات الأحداث للأزرار
+            document.querySelectorAll('.cancel-request').forEach(button => {
+                button.addEventListener('click', function() {
+                    const requestId = this.getAttribute('data-id');
+                    cancelRequest(requestId);
+                });
+            });
+        }
+        
+        // تحديث إحصائيات العمليات
+        function updateSurgeryStats(surgeriesList) {
+            const totalSurgeries = surgeriesList.length;
+            const pendingSurgeries = surgeriesList.filter(s => s.status === 'pending').length;
+            const inSurgery = surgeriesList.filter(s => s.status === 'in-progress').length;
+            const completedSurgeries = surgeriesList.filter(s => s.status === 'completed').length;
+            
+            document.getElementById('total-patients').textContent = totalSurgeries;
+            document.getElementById('pending-surgeries').textContent = pendingSurgeries;
+            document.getElementById('in-surgery').textContent = inSurgery;
+            document.getElementById('completed-surgeries').textContent = completedSurgeries;
+        }
+        
+        // قبول الإحالة
+        function acceptReferral(referralId) {
+            const referral = referrals.find(r => r.id === referralId);
+            
+            if (referral) {
+                showLoading(true);
+                
+                // إنشاء عملية جديدة من الإحالة
+                const newSurgery = {
+                    patientName: referral.patientName,
+                    patientAge: referral.patientAge,
+                    diagnosis: referral.diagnosis || referral.reason,
+                    surgeryType: referral.surgeryType || 'جراحة عامة',
+                    status: 'pending',
+                    referredFrom: referral.referringDepartment,
+                    timestamp: new Date()
+                };
+                
+                // إضافة العملية إلى قاعدة البيانات
+                db.collection('surgeries').add(newSurgery)
+                    .then(() => {
+                        // حذف الإحالة بعد قبولها
+                        return db.collection('surgeryReferrals').doc(referralId).delete();
+                    })
+                    .then(() => {
+                        alert('تم قبول الإحالة وإضافة المريض إلى قائمة العمليات');
+                        loadReferrals();
+                        loadSurgeries();
+                    })
+                    .catch(error => {
+                        console.error('Error accepting referral: ', error);
+                        alert('حدث خطأ أثناء قبول الإحالة. يرجى المحاولة مرة أخرى.');
+                    })
+                    .finally(() => {
+                        showLoading(false);
+                    });
+            }
+        }
+        
+        // رفض الإحالة
+        function rejectReferral(referralId) {
+            if (confirm('هل أنت متأكد من رفض هذه الإحالة؟')) {
+                showLoading(true);
+                
+                db.collection('surgeryReferrals').doc(referralId).delete()
+                    .then(() => {
+                        alert('تم رفض الإحالة');
+                        loadReferrals();
+                    })
+                    .catch(error => {
+                        console.error('Error rejecting referral: ', error);
+                        alert('حدث خطأ أثناء رفض الإحالة. يرجى المحاولة مرة أخرى.');
+                    })
+                    .finally(() => {
+                        showLoading(false);
+                    });
+            }
+        }
+        
+        // عرض تفاصيل العملية
+        function showSurgeryDetails(surgeryId) {
+            const surgery = surgeries.find(s => s.id === surgeryId);
+            
+            if (surgery) {
+                document.getElementById('surgery-id').value = surgery.id;
+                document.getElementById('detail-patient').value = surgery.patientName;
+                document.getElementById('detail-type').value = surgery.surgeryType;
+                
+                // تعبئة قائمة الجراحين
+                const surgeonSelect = document.getElementById('detail-surgeon');
+                surgeonSelect.innerHTML = '<option value="" selected disabled>اختر الجراح</option>';
+                
+                // جراحون افتراضيون
+                const surgeons = ['د. أحمد السعدي', 'د. سارة محمد', 'د. خالد العلي', 'د. فاطمة ناصر'];
+                surgeons.forEach(surgeon => {
+                    const option = document.createElement('option');
+                    option.value = surgeon;
+                    option.textContent = surgeon;
+                    if (surgery.surgeon === surgeon) {
+                        option.selected = true;
+                    }
+                    surgeonSelect.appendChild(option);
+                });
+                
+                // تعبئة قائمة غرف العمليات
+                const roomSelect = document.getElementById('detail-room');
+                roomSelect.innerHTML = '<option value="" selected disabled>اختر غرفة العمليات</option>';
+                
+                // غرف عمليات افتراضية
+                const rooms = ['غرفة العمليات 1', 'غرفة العمليات 2', 'غرفة العمليات 3', 'غرفة العمليات 4'];
+                rooms.forEach(room => {
+                    const option = document.createElement('option');
+                    option.value = room;
+                    option.textContent = room;
+                    if (surgery.operationRoom === room) {
+                        option.selected = true;
+                    }
+                    roomSelect.appendChild(option);
+                });
+                
+                // تعبئة الحقول الأخرى
+                if (surgery.scheduledDate) {
+                    let dateValue;
+                    if (surgery.scheduledDate.toDate) {
+                        dateValue = surgery.scheduledDate.toDate().toISOString().slice(0, 16);
+                    } else if (surgery.scheduledDate instanceof Date) {
+                        dateValue = surgery.scheduledDate.toISOString().slice(0, 16);
+                    } else {
+                        dateValue = new Date(surgery.scheduledDate).toISOString().slice(0, 16);
+                    }
+                    document.getElementById('detail-date').value = dateValue;
+                }
+                
+                document.getElementById('detail-status').value = surgery.status || 'pending';
+                document.getElementById('detail-notes').value = surgery.notes || '';
+                document.getElementById('detail-complications').value = surgery.complications || '';
+                
+                // عرض المودال
+                const surgeryDetailsModal = new bootstrap.Modal(document.getElementById('surgeryDetailsModal'));
+                surgeryDetailsModal.show();
+            }
+        }
+        
+        // حفظ تفاصيل العملية
+        function saveSurgeryDetails() {
+            const surgeryId = document.getElementById('surgery-id').value;
+            const surgeon = document.getElementById('detail-surgeon').value;
+            const room = document.getElementById('detail-room').value;
+            const date = document.getElementById('detail-date').value;
+            const status = document.getElementById('detail-status').value;
+            const notes = document.getElementById('detail-notes').value;
+            const complications = document.getElementById('detail-complications').value;
+            
+            showLoading(true);
+            
+            const updates = {
+                surgeon: surgeon,
+                operationRoom: room,
+                status: status,
+                notes: notes,
+                complications: complications,
+                updatedAt: new Date()
+            };
+            
+            if (date) {
+                updates.scheduledDate = new Date(date);
+            }
+            
+            db.collection('surgeries').doc(surgeryId).update(updates)
+                .then(() => {
+                    alert('تم حفظ التغييرات بنجاح');
+                    const surgeryDetailsModal = bootstrap.Modal.getInstance(document.getElementById('surgeryDetailsModal'));
+                    surgeryDetailsModal.hide();
+                    loadSurgeries();
+                })
+                .catch(error => {
+                    console.error('Error updating surgery: ', error);
+                    alert('حدث خطأ أثناء حفظ التغييرات. يرجى المحاولة مرة أخرى.');
+                })
+                .finally(() => {
+                    showLoading(false);
+                });
+        }
+        
+        // إلغاء العملية
+        function cancelSurgery(surgeryId) {
+            if (confirm('هل أنت متأكد من إلغاء هذه العملية؟')) {
+                showLoading(true);
+                
+                db.collection('surgeries').doc(surgeryId).update({
+                    status: 'cancelled',
+                    cancelledAt: new Date()
+                })
+                .then(() => {
+                    alert('تم إلغاء العملية بنجاح');
+                    loadSurgeries();
+                })
+                .catch(error => {
+                    console.error('Error cancelling surgery: ', error);
+                    alert('حدث خطأ أثناء إلغاء العملية. يرجى المحاولة مرة أخرى.');
+                })
+                .finally(() => {
+                    showLoading(false);
+                });
+            }
+        }
+        
+        // تحويل المريض إلى قسم آخر
+        function transferPatient(surgeryId, department) {
+            const surgery = surgeries.find(s => s.id === surgeryId);
+            
+            if (surgery && confirm(`هل تريد تحويل المريض ${surgery.patientName} إلى قسم ${department === 'pediatrics' ? 'الأطفال' : 'النسائية'}؟`)) {
+                showLoading(true);
+                
+                // إنشاء إحالة إلى القسم المطلوب
+                const transferReferral = {
+                    patientName: surgery.patientName,
+                    patientAge: surgery.patientAge,
+                    diagnosis: surgery.diagnosis,
+                    referringDepartment: 'surgery',
+                    reason: `تحويل بعد العملية: ${surgery.surgeryType}`,
+                    timestamp: new Date(),
+                    urgency: 'normal'
+                };
+                
+                // تحديد collection الهدف بناء على القسم
+                const targetCollection = department === 'pediatrics' ? 'pediatricsReferrals' : 'obstetricsReferrals';
+                
+                // إضافة الإحالة إلى القسم المطلوب
+                db.collection(targetCollection).add(transferReferral)
+                    .then(() => {
+                        alert(`تم تحويل المريض إلى قسم ${department === 'pediatrics' ? 'الأطفال' : 'النسائية'} بنجاح`);
+                        
+                        // تحديث حالة العملية لتعكس التحويل
+                        return db.collection('surgeries').doc(surgeryId).update({
+                            status: 'completed',
+                            transferredTo: department,
+                            completedAt: new Date()
+                        });
+                    })
+                    .then(() => {
+                        loadSurgeries();
+                    })
+                    .catch(error => {
+                        console.error('Error transferring patient: ', error);
+                        alert('حدث خطأ أثناء تحويل المريض. يرجى المحاولة مرة أخرى.');
+                    })
+                    .finally(() => {
+                        showLoading(false);
+                    });
+            }
+        }
+        
+        // إلغاء طلب الفحص
+        function cancelRequest(requestId) {
+            if (confirm('هل أنت متأكد من إلغاء هذا الطلب؟')) {
+                showLoading(true);
+                
+                db.collection('surgeryRequests').doc(requestId).delete()
+                    .then(() => {
+                        alert('تم إلغاء الطلب بنجاح');
+                        loadRequests();
+                    })
+                    .catch(error => {
+                        console.error('Error deleting request: ', error);
+                        alert('حدث خطأ أثناء إلغاء الطلب. يرجى المحاولة مرة أخرى.');
+                    })
+                    .finally(() => {
+                        showLoading(false);
+                    });
+            }
+        }
+        
+        // إرسال طلب فحص جديد
+        function submitRequest() {
+            const patient = document.getElementById('request-patient').value;
+            const requestType = document.getElementById('request-type').value;
+            const department = document.getElementById('request-department').value;
+            const reason = document.getElementById('request-reason').value;
+            const urgency = document.getElementById('request-urgency').value;
+            
+            showLoading(true);
+            
+            const newRequest = {
+                patientName: patient,
+                requestType: requestType,
+                department: department,
+                reason: reason,
+                urgency: urgency,
+                status: 'pending',
+                timestamp: new Date()
+            };
+            
+            db.collection('surgeryRequests').add(newRequest)
+                .then(() => {
+                    alert('تم إرسال الطلب بنجاح');
+                    const requestModal = bootstrap.Modal.getInstance(document.getElementById('requestModal'));
+                    requestModal.hide();
+                    document.getElementById('request-form').reset();
+                    loadRequests();
+                })
+                .catch(error => {
+                    console.error('Error submitting request: ', error);
+                    alert('حدث خطأ أثناء إرسال الطلب. يرجى المحاولة مرة أخرى.');
+                })
+                .finally(() => {
+                    showLoading(false);
+                });
+        }
+    </script>
+</body>
+</html>

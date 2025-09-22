@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>قسم الطوارئ النسائية</title>
+    <!-- ربط Bootstrap 5 -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <!-- ربط خطوط Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- ربط Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- ربط Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- ربط Supabase -->
+    <script type="module" src="supabase-integration.js"></script>
+    <style>
+      :root {
+        --primary: #0d6efd;
+        --secondary: #6c757d;
+        --success: #198754;
+        --danger: #dc3545;
+        --warning: #ffc107;
+        --info: #0dcaf0;
+        --light: #f8f9fa;
+        --dark: #212529;
+        --hospital-blue: #1a75ff;
+        --hospital-green: #2ecc71;
+        --lab-purple: #9b59b6;
+        --women-department: #e83e8c;
+        --children-department: #20c997;
+        --operations-department: #fd7e14;
+        --radiology-department: #17a2b8;
+        --ultrasound-department: #6f42c1;
+        --sidebar-width: 250px;
+        --sidebar-collapsed-width: 70px;
+      }
+
+      body {
+        font-family: "Tajawal", sans-serif;
+        background-color: #f5f7fa;
+        color: #333;
+        transition: margin-right 0.3s;
+      }
+
+      /* الشريط الجانبي */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: var(--sidebar-width);
+        background: linear-gradient(135deg, var(--women-department), #c2185b);
+        color: white;
+        transition: width 0.3s;
+        z-index: 1000;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+        overflow-x: hidden;
+      }
+
+      .sidebar.collapsed {
+        width: var(--sidebar-collapsed-width);
+      }
+
+      .sidebar-header {
+        padding: 20px 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sidebar-header h3 {
+        font-size: 1.2rem;
+        margin: 0;
+        white-space: nowrap;
+      }
+
+      .sidebar.collapsed .sidebar-header h3 {
+        display: none;
+      }
+
+      .toggle-btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.2rem;
+        cursor: pointer;
+      }
+
+      .sidebar-menu {
+        padding: 15px 0;
+      }
+
+      .sidebar-item {
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        color: white;
+        text-decoration: none;
+        transition: background 0.3s;
+      }
+
+      .sidebar-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .sidebar-item.active {
+        background: rgba(255, 255, 255, 0.2);
+        border-right: 3px solid white;
+      }
+
+      .sidebar-icon {
+        margin-left: 10px;
+        font-size: 1.2rem;
+        min-width: 25px;
+        text-align: center;
+      }
+
+      .sidebar-text {
+        white-space: nowrap;
+      }
+
+      .sidebar.collapsed .sidebar-text {
+        display: none;
+      }
+
+      .main-content {
+        margin-right: var(--sidebar-width);
+        transition: margin-right 0.3s;
+        position: relative;
+      }
+
+      .main-content.expanded {
+        margin-right: var(--sidebar-collapsed-width);
+      }
+
+      .hospital-header {
+        background: linear-gradient(135deg, var(--women-department), #c2185b);
+        color: white;
+        padding: 20px 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+
+      /* إزالة روابط الأقسام من الهيدر الأصلي */
+      .department-link {
+        display: none;
+      }
+
+      .emergency-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+        transition: transform 0.3s, box-shadow 0.3s;
+      }
+
+      .emergency-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+      }
+
+      .stats-card {
+        text-align: center;
+        padding: 20px;
+      }
+
+      .stats-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+      }
+
+      .patient-table {
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+      }
+
+      .btn-hospital {
+        background-color: var(--women-department);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.3s;
+      }
+
+      .btn-hospital:hover {
+        background-color: #c2185b;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      /* أزرار الأقسام */
+      .btn-lab {
+        background-color: var(--lab-purple);
+        color: white;
+        border: none;
+      }
+
+      .btn-lab:hover {
+        background-color: #276256;
+        color: white;
+      }
+
+      .btn-ultrasound {
+        background-color: var(--ultrasound-department);
+        color: white;
+        border: none;
+      }
+
+      .btn-ultrasound:hover {
+        background-color: #5a2d91;
+        color: white;
+      }
+
+      .btn-radiology {
+        background-color: var(--radiology-department);
+        color: white;
+        border: none;
+      }
+
+      .btn-radiology:hover {
+        background-color: #138496;
+        color: white;
+      }
+
+      .btn-outline-pink {
+        color: #e83e8c;
+        border-color: #e83e8c;
+      }
+
+      .btn-outline-pink:hover {
+        background-color: #e83e8c;
+        color: white;
+      }
+
+      /* تحسين تخطيط الأزرار */
+      .btn-group-vertical .btn-group {
+        margin-bottom: 2px;
+      }
+
+      .btn-group-vertical .btn-group:last-child {
+        margin-bottom: 0;
+      }
+
+      .nav-tabs .nav-link {
+        border: none;
+        border-bottom: 3px solid transparent;
+        color: var(--secondary);
+        font-weight: 500;
+        padding: 12px 20px;
+      }
+
+      .nav-tabs .nav-link.active {
+        color: var(--women-department);
+        border-bottom: 3px solid var(--women-department);
+        background: transparent;
+      }
+
+      .form-control,
+      .form-select {
+        padding: 12px 15px;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+      }
+
+      .form-control:focus,
+      .form-select:focus {
+        box-shadow: 0 0 0 3px rgba(232, 62, 140, 0.2);
+        border-color: var(--women-department);
+      }
+
+      .section-title {
+        position: relative;
+        padding-bottom: 15px;
+        margin-bottom: 25px;
+        font-weight: 700;
+      }
+
+      .section-title:after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 60px;
+        height: 4px;
+        background: var(--women-department);
+        border-radius: 2px;
+      }
+
+      .priority-high {
+        border-right: 4px solid var(--danger);
+      }
+
+      .priority-medium {
+        border-right: 4px solid var(--warning);
+      }
+
+      .priority-low {
+        border-right: 4px solid var(--success);
+      }
+
+      /* نمط المودال */
+      .modal-content {
+        border-radius: 12px;
+      }
+
+      .modal-header {
+        background: linear-gradient(135deg, var(--women-department), #c2185b);
+        color: white;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+      }
+
+      /* أنماط جديدة لنتائج الفحوصات */
+      .test-results {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 15px;
+      }
+
+      .test-result-item {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+      }
+
+      .test-result-item:last-child {
+        border-bottom: none;
+      }
+
+      .result-normal {
+        color: var(--success);
+        font-weight: bold;
+      }
+
+      .result-abnormal {
+        color: var(--danger);
+        font-weight: bold;
+      }
+
+      .result-pending {
+        color: var(--warning);
+        font-weight: bold;
+      }
+
+      .toggle-results {
+        cursor: pointer;
+        color: var(--women-department);
+        font-weight: 500;
+      }
+
+      /* أنماط جديدة للأقسام */
+      .department-badge {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+      }
+
+      .department-women {
+        background-color: var(--women-department);
+        color: white;
+      }
+
+      .department-children {
+        background-color: var(--children-department);
+        color: white;
+      }
+
+      .department-operations {
+        background-color: var(--operations-department);
+        color: white;
+      }
+
+      .department-radiology {
+        background-color: var(--radiology-department);
+        color: white;
+      }
+
+      .department-ultrasound {
+        background-color: var(--ultrasound-department);
+        color: white;
+      }
+
+      .department-filter {
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .department-filter .btn-group .btn {
+        border-radius: 20px;
+        margin-left: 10px;
+      }
+
+      .department-filter .btn.active {
+        box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .btn-women {
+        background-color: var(--women-department);
+        color: white;
+      }
+
+      .btn-women:hover {
+        background-color: #d91a72;
+        color: white;
+      }
+
+      .btn-children {
+        background-color: var(--children-department);
+        color: white;
+      }
+
+      .btn-children:hover {
+        background-color: #199d7a;
+        color: white;
+      }
+
+      .btn-operations {
+        background-color: var(--operations-department);
+        color: white;
+      }
+
+      .btn-operations:hover {
+        background-color: #e76505;
+        color: white;
+      }
+
+      .btn-lab {
+        background-color: var(--lab-purple);
+        color: white;
+      }
+
+      .btn-lab:hover {
+        background-color: #8e44ad;
+        color: white;
+      }
+
+      .btn-radiology {
+        background-color: var(--radiology-department);
+        color: white;
+      }
+
+      .btn-radiology:hover {
+        background-color: #138496;
+        color: white;
+      }
+
+      .btn-ultrasound {
+        background-color: var(--ultrasound-department);
+        color: white;
+      }
+
+      .btn-ultrasound:hover {
+        background-color: #5a36a9;
+        color: white;
+      }
+
+      /* أنماط إضافية للصور في معرض الأشعة */
+      .image-gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .gallery-item {
+        position: relative;
+        overflow: hidden;
+        border-radius: 8px;
+        height: 150px;
+      }
+
+      .gallery-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .gallery-item-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 5px;
+        text-align: center;
+        font-size: 0.8rem;
+      }
+
+      /* أنماط إضافية للتحكم في الاتصال */
+      .connection-status {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        padding: 10px 15px;
+        border-radius: 5px;
+        font-weight: bold;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .connection-online {
+        background-color: var(--success);
+        color: white;
+      }
+
+      .connection-offline {
+        background-color: var(--danger);
+        color: white;
+      }
+
+      .config-panel {
+        background-color: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 20px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      /* مؤشر التحميل */
+      .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        display: none;
+      }
+
+      .spinner-border {
+        width: 3rem;
+        height: 3rem;
+      }
+
+      /* أنماط للأخطاء */
+      .alert-error {
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+        color: #721c24;
+      }
+
+      /* أنماط جديدة للجدول */
+      .table-responsive {
+        overflow-x: auto;
+      }
+
+      /* أنماط جديدة لبطاقة المريض */
+      .patient-details-card {
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+        overflow: hidden;
+      }
+
+      .patient-avatar .avatar-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        font-size: 20px;
+      }
+
+      .info-section {
+        background: #f8f9fa;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-left: 4px solid var(--women-department);
+      }
+
+      .info-section h6 {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 10px;
+      }
+
+      .info-section p {
+        margin-bottom: 5px;
+        font-size: 13px;
+      }
+
+      .info-section .text-muted {
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .patient-search-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+
+      .patient-search-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+      }
+
+      .patient-search-card .avatar-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        font-size: 16px;
+      }
+
+      .patient-details-header {
+        background: linear-gradient(135deg, var(--women-department), #c2185b);
+        color: white;
+        padding: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .patient-details-body {
+        padding: 20px;
+        background: white;
+      }
+
+      .request-item {
+        border-left: 4px solid var(--women-department);
+        padding: 10px 15px;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        border-radius: 0 5px 5px 0;
+      }
+
+      .request-item.lab {
+        border-left-color: var(--lab-purple);
+      }
+
+      .request-item.radiology {
+        border-left-color: var(--radiology-department);
+      }
+
+      .request-item.ultrasound {
+        border-left-color: var(--ultrasound-department);
+      }
+
+      .request-status {
+        font-size: 0.85rem;
+        padding: 3px 8px;
+        border-radius: 12px;
+        display: inline-block;
+        margin-left: 10px;
+      }
+
+      .status-pending {
+        background: var(--warning);
+        color: #000;
+      }
+
+      .status-completed {
+        background: var(--success);
+        color: white;
+      }
+
+      .status-rejected {
+        background: var(--danger);
+        color: white;
+      }
+
+      .lab-result-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+      }
+
+      .lab-result-table th,
+      .lab-result-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: right;
+      }
+
+      .lab-result-table th {
+        background-color: #f2f2f2;
+      }
+
+      @media (max-width: 1200px) {
+        .table-responsive {
+          font-size: 0.9rem;
+        }
+      }
+
+      @media (max-width: 992px) {
+        .table-responsive {
+          font-size: 0.85rem;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .stats-number {
+          font-size: 2rem;
+        }
+
+        .department-filter {
+          justify-content: center;
+        }
+
+        .sidebar {
+          width: var(--sidebar-collapsed-width);
+        }
+
+        .sidebar:not(.collapsed) {
+          width: var(--sidebar-width);
+        }
+
+        .main-content {
+          margin-right: var(--sidebar-collapsed-width);
+        }
+
+        .main-content.expanded {
+          margin-right: var(--sidebar-width);
+        }
+
+        .table-responsive {
+          font-size: 0.8rem;
+        }
+
+        .btn-sm {
+          padding: 0.25rem 0.5rem;
+          font-size: 0.7rem;
+        }
+      }
+
+      /* أنماط جديدة لصفحة إضافة المريض */
+      .add-patient-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      .form-section {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .form-section-title {
+        color: var(--women-department);
+        border-bottom: 2px solid var(--women-department);
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+      }
+
+      /* أنماط خاصة بقسم الطوارئ النسائية */
+      .pregnancy-info {
+        background-color: #fce4ec;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-left: 4px solid var(--women-department);
+      }
+
+      .gynecological-history {
+        background-color: #f3e5f5;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-left: 4px solid #9c27b0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- الشريط الجانبي -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h3>أقسام المستشفى</h3>
+        <button class="toggle-btn" id="sidebar-toggle">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+      <div class="sidebar-menu">
+        <a href="index.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-ambulance"></i></span>
+          <span class="sidebar-text">قسم الطوارئ العام</span>
+        </a>
+        <a href="women-emergency.html" class="sidebar-item active">
+          <span class="sidebar-icon"><i class="fas fa-female"></i></span>
+          <span class="sidebar-text">قسم الطوارئ النسائية</span>
+        </a>
+        <a href="add-patient.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-user-plus"></i></span>
+          <span class="sidebar-text">إضافة مريض جديد</span>
+        </a>
+        <a href="lab.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-flask"></i></span>
+          <span class="sidebar-text">قسم المختبر</span>
+        </a>
+        <a href="obstetrics-wards.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+          <span class="sidebar-text">قسم ردهات النسائية</span>
+        </a>
+        <a href="pediatrics-unit.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-child"></i></span>
+          <span class="sidebar-text">وحدة الأطفال</span>
+        </a>
+        <a href="consultation.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-stethoscope"></i></span>
+          <span class="sidebar-text">قسم الاستشارية</span>
+        </a>
+        <a href="nicu.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+          <span class="sidebar-text"> قسم الخدج البيتي </span>
+        </a>
+        <a href="nicu_sterile.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-shield-alt"></i></span>
+          <span class="sidebar-text">قسم الخدج المعقم</span>
+        </a>
+        <a href="rcu.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+          <span class="sidebar-text">العناية المركزة</span>
+        </a>
+        <a href="radiology.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-x-ray"></i></span>
+          <span class="sidebar-text">قسم الأشعة</span>
+        </a>
+        <a href="dental.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-tooth"></i></span>
+          <span class="sidebar-text">وحدة الأسنان</span>
+        </a>
+        <a href="delivery-room.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-baby"></i></span>
+          <span class="sidebar-text">صالة الولادة</span>
+        </a>
+        <a href="blood-bank.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-tint"></i></span>
+          <span class="sidebar-text">مصرف الدم</span>
+        </a>
+        <a href="operations.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-procedures"></i></span>
+          <span class="sidebar-text">قسم العمليات</span>
+        </a>
+        <a href="نظام كامل.html" class="sidebar-item">
+          <span class="sidebar-icon"><i class="fas fa-home"></i></span>
+          <span class="sidebar-text"
+            >نظام إدارة المستشفى - الصفحة الرئيسية</span
+          >
+        </a>
+      </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-content" id="main-content">
+      <!-- مؤشر التحميل -->
+      <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">جاري التحميل...</span>
+        </div>
+      </div>
+
+      <!-- الهيدر -->
+      <header class="hospital-header">
+        <div class="container">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+              <i class="fas fa-hospital fa-3x me-3"></i>
+              <div>
+                <h1 class="h2 mb-0">مستشفى النسائية والاطفال التعليمي</h1>
+                <p class="mb-0">نظام إدارة قسم الطوارئ النسائية</p>
+              </div>
+            </div>
+            <div class="d-flex">
+              <div
+                class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded me-2"
+              >
+                <i class="fas fa-clock me-2"></i>
+                <span id="current-time">00:00:00</span>
+              </div>
+              <div
+                class="d-flex align-items-center bg-white bg-opacity-25 p-2 rounded"
+              >
+                <i class="fas fa-calendar me-2"></i>
+                <span id="current-date">--/--/----</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="container">
+        <!-- فلتر الأقسام -->
+        <div class="department-filter">
+          <div class="btn-group" role="group" aria-label="فلتر الأقسام">
+            <button
+              type="button"
+              class="btn btn-outline-primary active"
+              data-department="all"
+            >
+              <i class="fas fa-list me-1"></i> جميع الحالات
+            </button>
+            <button
+              type="button"
+              class="btn btn-women"
+              data-department="pregnancy"
+            >
+              <i class="fas fa-baby me-1"></i> حالات الحمل
+            </button>
+            <button
+              type="button"
+              class="btn btn-children"
+              data-department="gynecological"
+            >
+              <i class="fas fa-female me-1"></i> حالات نسائية
+            </button>
+            <button
+              type="button"
+              class="btn btn-operations"
+              data-department="delivery"
+            >
+              <i class="fas fa-baby-carriage me-1"></i> حالات ولادة
+            </button>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- الإحصائيات -->
+          <div class="col-md-3 mb-4">
+            <div class="emergency-card stats-card bg-white">
+              <i class="fas fa-user-injured fa-2x text-primary mb-2"></i>
+              <h3 class="stats-number" id="total-patients">0</h3>
+              <p class="text-muted">إجمالي المريضات</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-4">
+            <div class="emergency-card stats-card bg-white">
+              <i class="fas fa-procedures fa-2x text-warning mb-2"></i>
+              <h3 class="stats-number" id="waiting-patients">0</h3>
+              <p class="text-muted">في قائمة الانتظار</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-4">
+            <div class="emergency-card stats-card bg-white">
+              <i class="fas fa-user-md fa-2x text-info mb-2"></i>
+              <h3 class="stats-number" id="in-treatment">0</h3>
+              <p class="text-muted">قيد العلاج</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-4">
+            <div class="emergency-card stats-card bg-white">
+              <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+              <h3 class="stats-number" id="treated-patients">0</h3>
+              <p class="text-muted">تمت معالجتهن</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-lg-12">
+            <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link active"
+                  id="list-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#list"
+                  type="button"
+                  role="tab"
+                >
+                  قائمة المريضات
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link"
+                  id="results-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#results"
+                  type="button"
+                  role="tab"
+                >
+                  النتائج المستلمة
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link"
+                  id="treatments-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#treatments"
+                  type="button"
+                  role="tab"
+                >
+                  خطة العلاج
+                </button>
+              </li>
+            </ul>
+
+            <div class="tab-content" id="myTabContent">
+              <!-- قائمة المريضات -->
+              <div class="tab-pane fade show active" id="list" role="tabpanel">
+                <div class="emergency-card bg-white p-4">
+                  <h3 class="section-title">
+                    قائمة المريضات في الطوارئ النسائية
+                  </h3>
+                  <div class="table-responsive">
+                    <table class="table table-hover">
+                      <thead class="table-light">
+                        <tr>
+                          <th>اسم المريضة</th>
+                          <th>العمر</th>
+                          <th>درجة الحرارة</th>
+                          <th>الوزن</th>
+                          <th>العنوان</th>
+                          <th>رقم الجوال</th>
+                          <th>نوع الحالة</th>
+                          <th>الأعراض</th>
+                          <th>الأولوية</th>
+                          <th>الحالة</th>
+                          <th>الوقت</th>
+                          <th>الإجراءات</th>
+                        </tr>
+                      </thead>
+                      <tbody id="patients-table-body">
+                        <!-- سيتم ملء هذا الجدول من خلال JavaScript -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- النتائج المستلمة -->
+              <div class="tab-pane fade" id="results" role="tabpanel">
+                <div class="emergency-card bg-white p-4">
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-3"
+                  >
+                    <h3 class="section-title mb-0">
+                      النتائج المستلمة من الأقسام
+                    </h3>
+                    <div class="btn-group">
+                      <button
+                        class="btn btn-sm btn-outline-primary"
+                        onclick="loadReceivedResults()"
+                      >
+                        <i class="fas fa-sync-alt me-1"></i> تحديث
+                      </button>
+                      <button
+                        class="btn btn-sm btn-outline-info"
+                        onclick="debugLabResults()"
+                        title="تشخيص المشاكل"
+                      >
+                        <i class="fas fa-bug me-1"></i> تشخيص
+                      </button>
+                    </div>
+                  </div>
+                  <div id="received-results">
+                    <!-- سيتم ملء هذا القسم من خلال JavaScript -->
+                    <p class="text-center text-muted">
+                      لا توجد نتائج مستلمة بعد
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- خطة العلاج -->
+              <div class="tab-pane fade" id="treatments" role="tabpanel">
+                <div class="emergency-card bg-white p-4">
+                  <div
+                    class="d-flex justify-content-between align-items-center mb-3"
+                  >
+                    <h3 class="section-title mb-0">خطة العلاج والتحضيرات</h3>
+                    <button
+                      class="btn btn-sm btn-success"
+                      onclick="openAddTreatmentModal()"
+                    >
+                      <i class="fas fa-plus me-1"></i> إضافة علاج
+                    </button>
+                  </div>
+
+                  <!-- فلتر العلاجات -->
+                  <div class="row mb-3">
+                    <div class="col-md-4">
+                      <select
+                        class="form-select"
+                        id="treatment-filter"
+                        onchange="filterTreatments()"
+                      >
+                        <option value="all">جميع العلاجات</option>
+                        <option value="pending">قيد التنفيذ</option>
+                        <option value="completed">مكتملة</option>
+                        <option value="transferred">محولة</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <select
+                        class="form-select"
+                        id="department-filter"
+                        onchange="filterTreatments()"
+                      >
+                        <option value="all">جميع الأقسام</option>
+                        <option value="lab">المختبر</option>
+                        <option value="radiology">الأشعة</option>
+                        <option value="ultrasound">السونار</option>
+                        <option value="pharmacy">الصيدلية</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <input
+                        type="text"
+                        class="form-control"
+                        id="treatment-search"
+                        placeholder="بحث باسم المريضة..."
+                        onkeyup="filterTreatments()"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="table-responsive">
+                    <table class="table table-hover">
+                      <thead class="table-light">
+                        <tr>
+                          <th>اسم المريضة</th>
+                          <th>نوع العلاج</th>
+                          <th>التفاصيل</th>
+                          <th>القسم</th>
+                          <th>الحالة</th>
+                          <th>الوقت</th>
+                          <th>الإجراءات</th>
+                        </tr>
+                      </thead>
+                      <tbody id="treatments-table-body">
+                        <!-- سيتم ملء هذا الجدول من خلال JavaScript -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- مودال إضافة علاج -->
+    <div
+      class="modal fade"
+      id="addTreatmentModal"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">إضافة علاج جديد</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <form id="treatment-form">
+              <div class="mb-3">
+                <label for="treatment-patient" class="form-label"
+                  >اختر المريضة</label
+                >
+                <select class="form-select" id="treatment-patient" required>
+                  <option value="">-- اختر المريضة --</option>
+                  <!-- سيتم ملء الخيارات من خلال JavaScript -->
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="treatment-type" class="form-label"
+                  >نوع العلاج</label
+                >
+                <select class="form-select" id="treatment-type" required>
+                  <option value="">-- اختر نوع العلاج --</option>
+                  <option value="lab">فحص مختبر</option>
+                  <option value="radiology">فحص أشعة</option>
+                  <option value="ultrasound">فحص سونار</option>
+                  <option value="medication">دواء</option>
+                  <option value="procedure">إجراء طبي</option>
+                  <option value="consultation">استشارة</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="treatment-details" class="form-label"
+                  >تفاصيل العلاج</label
+                >
+                <textarea
+                  class="form-control"
+                  id="treatment-details"
+                  rows="3"
+                  required
+                ></textarea>
+              </div>
+              <div class="mb-3">
+                <label for="treatment-department" class="form-label"
+                  >القسم المختص</label
+                >
+                <select class="form-select" id="treatment-department" required>
+                  <option value="lab">المختبر</option>
+                  <option value="radiology">الأشعة</option>
+                  <option value="ultrasound">السونار</option>
+                  <option value="pharmacy">الصيدلية</option>
+                  <option value="consultation">الاستشارية</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="treatment-priority" class="form-label"
+                  >الأولوية</label
+                >
+                <select class="form-select" id="treatment-priority">
+                  <option value="low">منخفضة</option>
+                  <option value="medium" selected>متوسطة</option>
+                  <option value="high">عالية</option>
+                  <option value="urgent">طارئة</option>
+                </select>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              إلغاء
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              onclick="saveTreatment()"
+            >
+              حفظ العلاج
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap & jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Firebase التهيئة -->
+    <script>
+      // تهيئة Firebase
+      const firebaseConfig = {
+        apiKey: "AIzaSyC08Dj7Fi8eZ9UXHGpECLFo34gt2w8dntc",
+        authDomain: "salam-17ac4.firebaseapp.com",
+        projectId: "salam-17ac4",
+        storageBucket: "salam-17ac4.firebasestorage.app",
+        messagingSenderId: "265100802087",
+        appId: "1:265100802087:web:8249484dee40b241bdb602",
+      };
+      // Initialize Firebase
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+
+      // دالة لتسجيل الأخطاء
+      function logError(error, context) {
+        console.error(`خطأ في ${context}:`, error);
+        // يمكن إضافة إرسال الأخطاء إلى سيرفر هنا
+      }
+
+      // دالة لتحديث الوقت والتاريخ
+      function updateDateTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("ar-SA", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        const dateStr = now.toLocaleDateString("en-US", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+
+        document.getElementById("current-time").textContent = timeStr;
+        document.getElementById("current-date").textContent = dateStr;
+      }
+
+      // تحديث الوقت والتاريخ كل ثانية
+      setInterval(updateDateTime, 1000);
+      updateDateTime();
+
+      // دالة لتبديل الشريط الجانبي
+      document
+        .getElementById("sidebar-toggle")
+        .addEventListener("click", function () {
+          const sidebar = document.getElementById("sidebar");
+          const mainContent = document.getElementById("main-content");
+
+          sidebar.classList.toggle("collapsed");
+          mainContent.classList.toggle("expanded");
+        });
+
+      // دالة لإظهار مؤشر التحميل
+      function showLoading() {
+        document.getElementById("loading-overlay").style.display = "flex";
+      }
+
+      // دالة لإخفاء مؤشر التحميل
+      function hideLoading() {
+        document.getElementById("loading-overlay").style.display = "none";
+      }
+
+      // دالة لتحميل بيانات المريضات
+      async function loadPatients() {
+        try {
+          showLoading();
+          const snapshot = await db
+            .collection("patients")
+            .where("department", "==", "women-emergency")
+            .orderBy("arrivalTime", "desc")
+            .get();
+
+          const patients = [];
+          snapshot.forEach((doc) => {
+            patients.push({ id: doc.id, ...doc.data() });
+          });
+
+          renderPatientsTable(patients);
+          updateStats(patients);
+        } catch (error) {
+          logError(error, "تحميل بيانات المريضات");
+        } finally {
+          hideLoading();
+        }
+      }
+
+      // دالة لعرض بيانات المريضات في الجدول
+      function renderPatientsTable(patients) {
+        const tbody = document.getElementById("patients-table-body");
+        tbody.innerHTML = "";
+
+        if (patients.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="12" class="text-center text-muted py-4">
+                <i class="fas fa-users fa-2x mb-2"></i>
+                <p>لا توجد مريضات في قسم الطوارئ النسائية حالياً</p>
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        patients.forEach((patient) => {
+          const priorityClass =
+            patient.priority === "high"
+              ? "priority-high"
+              : patient.priority === "medium"
+              ? "priority-medium"
+              : "priority-low";
+
+          const row = document.createElement("tr");
+          row.className = priorityClass;
+
+          row.innerHTML = `
+            <td>${patient.name || "غير محدد"}</td>
+            <td>${patient.age || "غير محدد"}</td>
+            <td>${
+              patient.temperature ? patient.temperature + "°C" : "غير محدد"
+            }</td>
+            <td>${patient.weight ? patient.weight + "kg" : "غير محدد"}</td>
+            <td>${patient.address || "غير محدد"}</td>
+            <td>${patient.phone || "غير محدد"}</td>
+            <td><span class="badge bg-info">${
+              patient.caseType || "غير محدد"
+            }</span></td>
+            <td>${patient.symptoms || "غير محدد"}</td>
+            <td>
+              <span class="badge ${
+                patient.priority === "high"
+                  ? "bg-danger"
+                  : patient.priority === "medium"
+                  ? "bg-warning"
+                  : "bg-success"
+              }">
+                ${
+                  patient.priority === "high"
+                    ? "عالية"
+                    : patient.priority === "medium"
+                    ? "متوسطة"
+                    : "منخفضة"
+                }
+              </span>
+            </td>
+            <td>
+              <span class="badge ${
+                patient.status === "waiting"
+                  ? "bg-warning"
+                  : patient.status === "in-treatment"
+                  ? "bg-info"
+                  : "bg-success"
+              }">
+                ${
+                  patient.status === "waiting"
+                    ? "في الانتظار"
+                    : patient.status === "in-treatment"
+                    ? "قيد العلاج"
+                    : "تمت المعالجة"
+                }
+              </span>
+            </td>
+            <td>${
+              patient.arrivalTime
+                ? new Date(
+                    patient.arrivalTime.seconds * 1000
+                  ).toLocaleTimeString("ar-SA")
+                : "غير محدد"
+            }</td>
+            <td>
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-primary" onclick="viewPatientDetails('${
+                  patient.id
+                }')">
+                  <i class="fas fa-eye"></i>
+                </button>
+                <button class="btn btn-outline-success" onclick="updatePatientStatus('${
+                  patient.id
+                }', 'in-treatment')">
+                  <i class="fas fa-user-md"></i>
+                </button>
+                <button class="btn btn-outline-info" onclick="requestExamination('${
+                  patient.id
+                }')">
+                  <i class="fas fa-stethoscope"></i>
+                </button>
+              </div>
+            </td>
+          `;
+
+          tbody.appendChild(row);
+        });
+      }
+
+      // دالة لتحديث الإحصائيات
+      function updateStats(patients) {
+        document.getElementById("total-patients").textContent = patients.length;
+
+        const waiting = patients.filter((p) => p.status === "waiting").length;
+        document.getElementById("waiting-patients").textContent = waiting;
+
+        const inTreatment = patients.filter(
+          (p) => p.status === "in-treatment"
+        ).length;
+        document.getElementById("in-treatment").textContent = inTreatment;
+
+        const treated = patients.filter((p) => p.status === "treated").length;
+        document.getElementById("treated-patients").textContent = treated;
+      }
+
+      // دالة لتحميل النتائج المستلمة
+      async function loadReceivedResults() {
+        try {
+          showLoading();
+          const snapshot = await db
+            .collection("labResults")
+            .where("department", "==", "women-emergency")
+            .orderBy("timestamp", "desc")
+            .get();
+
+          const results = [];
+          snapshot.forEach((doc) => {
+            results.push({ id: doc.id, ...doc.data() });
+          });
+
+          renderReceivedResults(results);
+        } catch (error) {
+          logError(error, "تحميل النتائج المستلمة");
+        } finally {
+          hideLoading();
+        }
+      }
+
+      // دالة لعرض النتائج المستلمة
+      function renderReceivedResults(results) {
+        const container = document.getElementById("received-results");
+
+        if (results.length === 0) {
+          container.innerHTML = `
+            <div class="text-center text-muted py-4">
+              <i class="fas fa-file-medical fa-3x mb-3"></i>
+              <p>لا توجد نتائج مستلمة بعد</p>
+            </div>
+          `;
+          return;
+        }
+
+        let html = "";
+        results.forEach((result) => {
+          html += `
+            <div class="test-results mb-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <h5>نتيجة فحص ${result.testType || "غير محدد"} للمريضة ${
+            result.patientName || "غير معروف"
+          }</h5>
+                <span class="badge bg-info">${new Date(
+                  result.timestamp.seconds * 1000
+                ).toLocaleString("ar-SA")}</span>
+              </div>
+              
+              <div class="mb-2">
+                <strong>التشخيص:</strong> ${result.diagnosis || "غير متوفر"}
+              </div>
+              
+              <div class="mb-2">
+                <strong>ملاحظات:</strong> ${result.notes || "لا توجد ملاحظات"}
+              </div>
+              
+              <button class="btn btn-sm btn-outline-primary toggle-results" onclick="toggleResultDetails(this)">
+                <i class="fas fa-chevron-down me-1"></i> عرض التفاصيل
+              </button>
+              
+              <div class="result-details mt-2" style="display: none;">
+                <table class="lab-result-table">
+                  <thead>
+                    <tr>
+                      <th>الفحص</th>
+                      <th>النتيجة</th>
+                      <th>المعدل الطبيعي</th>
+                      <th>الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${
+                      result.results
+                        ? result.results
+                            .map(
+                              (r) => `
+                      <tr>
+                        <td>${r.testName || ""}</td>
+                        <td>${r.result || ""}</td>
+                        <td>${r.normalRange || ""}</td>
+                        <td class="${
+                          r.status === "normal"
+                            ? "result-normal"
+                            : "result-abnormal"
+                        }">
+                          ${r.status === "normal" ? "طبيعي" : "غير طبيعي"}
+                        </td>
+                      </tr>
+                    `
+                            )
+                            .join("")
+                        : '<tr><td colspan="4">لا توجد تفاصيل</td></tr>'
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      // دالة لعرض/إخفاء تفاصيل النتائج
+      function toggleResultDetails(button) {
+        const details = button.nextElementSibling;
+        const isVisible = details.style.display === "block";
+
+        details.style.display = isVisible ? "none" : "block";
+        button.innerHTML = isVisible
+          ? '<i class="fas fa-chevron-down me-1"></i> عرض التفاصيل'
+          : '<i class="fas fa-chevron-up me-1"></i> إخفاء التفاصيل';
+      }
+
+      // دالة لتحميل العلاجات
+      async function loadTreatments() {
+        try {
+          showLoading();
+          const snapshot = await db
+            .collection("treatments")
+            .where("department", "==", "women-emergency")
+            .orderBy("createdAt", "desc")
+            .get();
+
+          const treatments = [];
+          snapshot.forEach((doc) => {
+            treatments.push({ id: doc.id, ...doc.data() });
+          });
+
+          renderTreatmentsTable(treatments);
+        } catch (error) {
+          logError(error, "تحميل العلاجات");
+        } finally {
+          hideLoading();
+        }
+      }
+
+      // دالة لعرض العلاجات في الجدول
+      function renderTreatmentsTable(treatments) {
+        const tbody = document.getElementById("treatments-table-body");
+        tbody.innerHTML = "";
+
+        if (treatments.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">
+                <i class="fas fa-pills fa-2x mb-2"></i>
+                <p>لا توجد علاجات مسجلة</p>
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        treatments.forEach((treatment) => {
+          const statusBadge =
+            treatment.status === "pending"
+              ? '<span class="badge bg-warning">قيد التنفيذ</span>'
+              : treatment.status === "completed"
+              ? '<span class="badge bg-success">مكتمل</span>'
+              : '<span class="badge bg-info">محول</span>';
+
+          const departmentBadge =
+            treatment.department === "lab"
+              ? '<span class="badge bg-purple">المختبر</span>'
+              : treatment.department === "radiology"
+              ? '<span class="badge bg-info">الأشعة</span>'
+              : treatment.department === "ultrasound"
+              ? '<span class="badge bg-primary">السونار</span>'
+              : '<span class="badge bg-secondary">أخرى</span>';
+
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${treatment.patientName || "غير معروف"}</td>
+            <td>${
+              treatment.type === "lab"
+                ? "فحص مختبر"
+                : treatment.type === "radiology"
+                ? "فحص أشعة"
+                : treatment.type === "ultrasound"
+                ? "فحص سونار"
+                : treatment.type === "medication"
+                ? "دواء"
+                : treatment.type === "procedure"
+                ? "إجراء طبي"
+                : "استشارة"
+            }</td>
+            <td>${treatment.details || "لا توجد تفاصيل"}</td>
+            <td>${departmentBadge}</td>
+            <td>${statusBadge}</td>
+            <td>${
+              treatment.createdAt
+                ? new Date(treatment.createdAt.seconds * 1000).toLocaleString(
+                    "ar-SA"
+                  )
+                : "غير محدد"
+            }</td>
+            <td>
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-success" onclick="updateTreatmentStatus('${
+                  treatment.id
+                }', 'completed')">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button class="btn btn-outline-info" onclick="editTreatment('${
+                  treatment.id
+                }')">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-outline-danger" onclick="deleteTreatment('${
+                  treatment.id
+                }')">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          `;
+
+          tbody.appendChild(row);
+        });
+      }
+
+      // دالة لفتح مودال إضافة علاج
+      async function openAddTreatmentModal() {
+        try {
+          // تحميل قائمة المريضات
+          const snapshot = await db
+            .collection("patients")
+            .where("department", "==", "women-emergency")
+            .where("status", "in", ["waiting", "in-treatment"])
+            .get();
+
+          const patientSelect = document.getElementById("treatment-patient");
+          patientSelect.innerHTML =
+            '<option value="">-- اختر المريضة --</option>';
+
+          snapshot.forEach((doc) => {
+            const patient = doc.data();
+            const option = document.createElement("option");
+            option.value = doc.id;
+            option.textContent = `${patient.name} (${patient.age} سنة)`;
+            patientSelect.appendChild(option);
+          });
+
+          // فتح المودال
+          const modal = new bootstrap.Modal(
+            document.getElementById("addTreatmentModal")
+          );
+          modal.show();
+        } catch (error) {
+          logError(error, "فتح مودال إضافة علاج");
+        }
+      }
+
+      // دالة لحفظ العلاج
+      async function saveTreatment() {
+        try {
+          const patientId = document.getElementById("treatment-patient").value;
+          const type = document.getElementById("treatment-type").value;
+          const details = document.getElementById("treatment-details").value;
+          const department = document.getElementById(
+            "treatment-department"
+          ).value;
+          const priority = document.getElementById("treatment-priority").value;
+
+          if (!patientId || !type || !details || !department) {
+            alert("يرجى ملء جميع الحقول المطلوبة");
+            return;
+          }
+
+          // الحصول على اسم المريضة
+          const patientDoc = await db
+            .collection("patients")
+            .doc(patientId)
+            .get();
+          const patientName = patientDoc.data().name;
+
+          // حفظ العلاج في قاعدة البيانات
+          await db.collection("treatments").add({
+            patientId: patientId,
+            patientName: patientName,
+            type: type,
+            details: details,
+            department: department,
+            priority: priority,
+            status: "pending",
+            createdAt: new Date(),
+            department: "women-emergency",
+          });
+
+          // إغلاق المودال وإعادة تحميل البيانات
+          const modal = bootstrap.Modal.getInstance(
+            document.getElementById("addTreatmentModal")
+          );
+          modal.hide();
+
+          document.getElementById("treatment-form").reset();
+          loadTreatments();
+
+          alert("تم إضافة العلاج بنجاح");
+        } catch (error) {
+          logError(error, "حفظ العلاج");
+          alert("حدث خطأ أثناء إضافة العلاج");
+        }
+      }
+
+      // دالة لتصفية العلاجات
+      function filterTreatments() {
+        const statusFilter = document.getElementById("treatment-filter").value;
+        const departmentFilter =
+          document.getElementById("department-filter").value;
+        const searchText = document
+          .getElementById("treatment-search")
+          .value.toLowerCase();
+
+        const rows = document
+          .getElementById("treatments-table-body")
+          .querySelectorAll("tr");
+
+        rows.forEach((row) => {
+          const status = row.cells[4]
+            .querySelector(".badge")
+            .textContent.trim();
+          const department = row.cells[3]
+            .querySelector(".badge")
+            .textContent.trim();
+          const patientName = row.cells[0].textContent.toLowerCase();
+
+          let statusMatch =
+            statusFilter === "all" ||
+            (statusFilter === "pending" && status === "قيد التنفيذ") ||
+            (statusFilter === "completed" && status === "مكتمل") ||
+            (statusFilter === "transferred" && status === "محول");
+
+          let departmentMatch =
+            departmentFilter === "all" ||
+            (departmentFilter === "lab" && department === "المختبر") ||
+            (departmentFilter === "radiology" && department === "الأشعة") ||
+            (departmentFilter === "ultrasound" && department === "السونار") ||
+            (departmentFilter === "pharmacy" && department === "أخرى");
+
+          let searchMatch = patientName.includes(searchText);
+
+          row.style.display =
+            statusMatch && departmentMatch && searchMatch ? "" : "none";
+        });
+      }
+
+      // دالة لتحديث حالة العلاج
+      async function updateTreatmentStatus(treatmentId, status) {
+        try {
+          await db.collection("treatments").doc(treatmentId).update({
+            status: status,
+          });
+
+          loadTreatments();
+          alert("تم تحديث حالة العلاج بنجاح");
+        } catch (error) {
+          logError(error, "تحديث حالة العلاج");
+          alert("حدث خطأ أثناء تحديث حالة العلاج");
+        }
+      }
+
+      // دالة لطلب فحص
+      function requestExamination(patientId) {
+        // حفظ معرف المريضة في localStorage للوصول إليه في صفحة طلب الفحص
+        localStorage.setItem("currentPatientId", patientId);
+        // توجيه المستخدم إلى صفحة طلب الفحص
+        window.location.href = "request-examination.html";
+      }
+
+      // دالة لعرض تفاصيل المريضة
+      function viewPatientDetails(patientId) {
+        // حفظ معرف المريضة في localStorage للوصول إليه في صفحة التفاصيل
+        localStorage.setItem("currentPatientId", patientId);
+        // توجيه المستخدم إلى صفحة التفاصيل
+        window.location.href = "patient-details.html";
+      }
+
+      // دالة لتحديث حالة المريضة
+      async function updatePatientStatus(patientId, status) {
+        try {
+          await db.collection("patients").doc(patientId).update({
+            status: status,
+          });
+
+          loadPatients();
+          alert("تم تحديث حالة المريضة بنجاح");
+        } catch (error) {
+          logError(error, "تحديث حالة المريضة");
+          alert("حدث خطأ أثناء تحديث حالة المريضة");
+        }
+      }
+
+      // دالة لتصفية المريضات حسب النوع
+      function filterPatientsByType(type) {
+        const rows = document
+          .getElementById("patients-table-body")
+          .querySelectorAll("tr");
+
+        rows.forEach((row) => {
+          if (type === "all") {
+            row.style.display = "";
+          } else {
+            const caseType = row.cells[6]
+              .querySelector(".badge")
+              .textContent.trim();
+            const display = caseType === type ? "" : "none";
+            row.style.display = display;
+          }
+        });
+      }
+
+      // تهيئة الصفحة عند التحميل
+      document.addEventListener("DOMContentLoaded", function () {
+        // تحميل بيانات المريضات
+        loadPatients();
+
+        // تحميل النتائج المستلمة
+        loadReceivedResults();
+
+        // تحميل العلاجات
+        loadTreatments();
+
+        // إضافة مستمعين لأزرار الفلتر
+        document.querySelectorAll(".department-filter .btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            document
+              .querySelectorAll(".department-filter .btn")
+              .forEach((b) => b.classList.remove("active"));
+            this.classList.add("active");
+
+            const department = this.getAttribute("data-department");
+            filterPatientsByType(department);
+          });
+        });
+
+        // تحديث البيانات كل 30 ثانية
+        setInterval(() => {
+          loadPatients();
+          loadReceivedResults();
+          loadTreatments();
+        }, 30000);
+      });
+
+      // دالة لتصحيح مشاكل النتائج (لأغراض التصحيح)
+      async function debugLabResults() {
+        try {
+          const snapshot = await db
+            .collection("labResults")
+            .where("department", "==", "women-emergency")
+            .get();
+
+          console.log(`عدد النتائج: ${snapshot.size}`);
+
+          snapshot.forEach((doc) => {
+            console.log(`نتيجة: ${doc.id}`, doc.data());
+          });
+
+          alert(
+            `تم فحص النتائج. يوجد ${snapshot.size} نتيجة. راجع وحدة التحكم للتفاصيل.`
+          );
+        } catch (error) {
+          console.error("خطأ في تصحيح النتائج:", error);
+          alert("حدث خطأ أثناء تصحيح النتائج. راجع وحدة التحكم للتفاصيل.");
+        }
+      }
+    </script>
+  </body>
+</html>
